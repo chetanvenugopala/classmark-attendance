@@ -234,6 +234,13 @@ function initAuthControls() {
   if (isNative && !isAndroid && $('cloudGoogleBtn')) $('cloudGoogleBtn').style.display = 'none';
   $('cloudSignInBtn').onclick = () => runAuth(() => signInWithEmailAndPassword(auth, $('cloudEmail').value.trim(), $('cloudPassword').value));
   $('cloudCreateBtn').onclick = () => runAuth(() => createUserWithEmailAndPassword(auth, $('cloudEmail').value.trim(), $('cloudPassword').value));
+  const submitAuthFromKeyboard = event => {
+    if (event.key !== 'Enter') return;
+    event.preventDefault();
+    $('cloudSignInBtn').click();
+  };
+  $('cloudEmail').addEventListener('keydown', submitAuthFromKeyboard);
+  $('cloudPassword').addEventListener('keydown', submitAuthFromKeyboard);
   $('cloudGoogleBtn').onclick = () => runAuth(async () => {
     if (isAndroid) {
       await GoogleAuth.initialize({
@@ -289,8 +296,10 @@ window.classmarkGetIdToken = async () => {
 // Keep the startup screen visible briefly so the app opens with a consistent,
 // calm transition even when Firebase resolves immediately from cached auth.
 const startupSplash = new Promise(resolve => setTimeout(resolve, 2000));
+let authStateResolved = false;
 window.setClassmarkAuthGate?.('loading');
 const handleAuthState = async user => {
+  authStateResolved = true;
   stopWorkspaceListener?.();
   stopWorkspaceListener = null;
   activeUser = user;
@@ -312,6 +321,16 @@ const handleAuthState = async user => {
   startupSplash.then(() => window.setClassmarkAuthGate?.('signedIn'));
 };
 onAuthStateChanged(auth, handleAuthState);
+setTimeout(() => {
+  if (authStateResolved) return;
+  console.error('[Classmark auth] Firebase authentication did not respond');
+  showStatus('Offline · sign-in unavailable', false);
+  startupSplash.then(() => {
+    window.setClassmarkAuthGate?.('signedOut');
+    const error = $('authGateError');
+    if (error) error.textContent = 'Could not reach Firebase. Check your connection, then try signing in again.';
+  });
+}, 8000);
 
 window.addEventListener('online', () => {
   if (!activeUser) return;

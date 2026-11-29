@@ -1,5 +1,11 @@
 # Classmark Updates
 
+## November 29, 2026 — Startup and form reliability
+
+- Prevented Firebase startup delays from trapping the app on the loading screen indefinitely.
+- Added accessible subject-name validation for missing and duplicate names.
+- Allowed browser zoom and improved keyboard sign-in behavior.
+
 **Last updated: November 24, 2026**
 
 This file tracks the major features and improvements added to Classmark.

@@ -1,5 +1,12 @@
 # Problems overcome and stability record
 
+## 29 November 2026 — Startup and subject-entry polish
+
+- Added an eight-second Firebase startup fallback so an unavailable authentication service cannot leave the workspace permanently on the loading screen.
+- Removed the browser zoom restriction from the viewport metadata so users can zoom Classmark for accessibility.
+- Added clear, inline duplicate-name and required-name feedback when adding a subject.
+- Added keyboard Enter-to-sign-in handling for the email and password fields.
+
 **Release candidate:** Classmark v1.0.7
 **Repository status:** Private; prepared as the most stable candidate to date. Candidate Android build passed on the review branch; main merge and release approval are still pending.
 

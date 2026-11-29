@@ -4,7 +4,7 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover, user-scalable=no">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <title>Classmark — Attendance, made clear</title>
 <meta name="description" content="Track class attendance, see your percentage, and know how many classes you can miss or need to attend to reach your target.">
 
@@ -727,6 +727,8 @@ body.ui-skeu.tone-light .csel-opt:active{ background:rgba(0,0,0,0.06); }
   width:100%; padding:14px; border-radius:14px; border:1px solid rgba(255,255,255,0.14);
   background:rgba(255,255,255,0.06); color:#fff; font-size:16px; margin-bottom:12px; outline:none;
 }
+.sheet input[aria-invalid="true"]{ border-color:rgba(255,110,110,.95) !important; box-shadow:0 0 0 3px rgba(255,110,110,.12); }
+.field-error{ min-height:16px; margin:-6px 0 8px; color:#ff8a8a; font-size:12px; line-height:16px; }
 .sheet-actions{ display:flex; gap:10px; margin-top:6px; }
 .btn{ flex:1; padding:14px; border-radius:14px; border:none; font-size:15px; font-weight:700; cursor:pointer; transition:transform 90ms var(--ease-standard), box-shadow 90ms var(--ease-standard); }
 .btn:active{ transform:scale(0.96) translateY(1px); box-shadow:inset 0 3px 8px rgba(0,0,0,0.35); }
@@ -2200,7 +2202,8 @@ window.va = window.va || function () { (window.vaq = window.vaq || []).push(argu
 <div class="overlay" id="addOverlay">
   <div class="sheet card">
     <h3>New subject</h3>
-    <input type="text" id="newSubjectName" placeholder="e.g. Engineering Mathematics">
+    <input type="text" id="newSubjectName" placeholder="e.g. Engineering Mathematics" autocomplete="off" aria-describedby="newSubjectNameError">
+    <p class="field-error" id="newSubjectNameError" aria-live="polite"></p>
     <input type="number" id="newSubjectTarget" placeholder="Target attendance %" value="75" min="1" max="99" step="1" inputmode="numeric">
     <div class="setting-label" style="margin-top:2px;"><span>Classes attended / total classes (optional)</span></div>
     <div style="display:flex; gap:10px; margin-bottom:12px;">
@@ -3793,16 +3796,38 @@ document.getElementById('subjectCustomColor').onclick = ()=>{
 };
 function openAddOverlay(){
   buildSubjectSwatchRow();
+  document.getElementById('newSubjectName').setAttribute('aria-invalid','false');
+  document.getElementById('newSubjectNameError').textContent='';
   document.getElementById('addOverlay').classList.add('open');
+  setTimeout(()=>document.getElementById('newSubjectName').focus(),120);
   stackPush('addOverlay', ()=> document.getElementById('addOverlay').classList.remove('open'));
   haptic(H.open);
 }
+document.getElementById('newSubjectName').addEventListener('input', ()=>{
+  document.getElementById('newSubjectName').setAttribute('aria-invalid','false');
+  document.getElementById('newSubjectNameError').textContent='';
+});
 document.getElementById('addFab').onclick = openAddOverlay;
 document.getElementById('cancelAdd').onclick = ()=>{ document.getElementById('addOverlay').classList.remove('open'); stackRemove('addOverlay'); haptic(H.close); };
 document.getElementById('confirmAdd').onclick = ()=>{
   const name = document.getElementById('newSubjectName').value.trim();
   const target = clampTarget(document.getElementById('newSubjectTarget').value, 75);
-  if(!name) return;
+  const nameInput = document.getElementById('newSubjectName');
+  const nameError = document.getElementById('newSubjectNameError');
+  if(!name){
+    nameInput.setAttribute('aria-invalid','true');
+    nameError.textContent='Enter a subject name';
+    nameInput.focus();
+    return;
+  }
+  if(state.subjects.some(subject=>subject.name.toLowerCase()===name.toLowerCase())){
+    nameInput.setAttribute('aria-invalid','true');
+    nameError.textContent='This subject is already in your list';
+    nameInput.focus();
+    return;
+  }
+  nameInput.setAttribute('aria-invalid','false');
+  nameError.textContent='';
   const present = Math.max(0, parseInt(document.getElementById('newSubjectPresent').value) || 0);
   const total = Math.max(present, parseInt(document.getElementById('newSubjectTotal').value) || 0);
   state.subjects.push({ id: 's'+Date.now(), name, target, color: pickedSubjectColor, records: {}, basePresent:present, baseTotal:total });
