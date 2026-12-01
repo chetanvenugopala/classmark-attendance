@@ -106,6 +106,23 @@ function subjectKey(subject) {
   return code ? `code:${code}` : `name:${String(subject.name || '').trim().toLowerCase()}`;
 }
 
+function mergeRecords(localRecords, remoteRecords) {
+  const records = {};
+  const dates = new Set([
+    ...Object.keys(localRecords || {}),
+    ...Object.keys(remoteRecords || {}),
+  ]);
+  dates.forEach(date => {
+    const local = Array.isArray(localRecords?.[date]) ? localRecords[date] : [];
+    const remote = Array.isArray(remoteRecords?.[date]) ? remoteRecords[date] : [];
+    const length = Math.max(local.length, remote.length);
+    const merged = Array.from({ length }, (_, index) => remote[index] ?? local[index])
+      .filter(mark => mark === 'present' || mark === 'absent');
+    if (merged.length) records[date] = merged;
+  });
+  return records;
+}
+
 function mergeWorkspaces(local, remote) {
   const localSubjects = Array.isArray(local?.state?.subjects) ? local.state.subjects : [];
   const remoteSubjects = Array.isArray(remote?.state?.subjects) ? remote.state.subjects : [];
@@ -118,12 +135,7 @@ function mergeWorkspaces(local, remote) {
     const first = cloneValue(previous);
     const second = subject;
     const remoteSubject = remoteSubjects.find(x => subjectKey(x) === key) || first;
-    const records = { ...(first.records || {}) };
-    Object.entries(second.records || {}).forEach(([date, marks]) => {
-      const old = Array.isArray(records[date]) ? records[date] : [];
-      const next = Array.isArray(marks) ? marks : [];
-      records[date] = [...next, ...old.slice(next.length)];
-    });
+    const records = mergeRecords(first.records, second.records);
     const useSecondBaseline = Number(second.baseTotal || 0) > Number(first.baseTotal || 0);
     byKey.set(key, {
       ...first,
