@@ -4,6 +4,7 @@
   "private": true,
   "scripts": {
     "dev": "node server.js",
+    "test": "node --test test/*.test.js",
     "vendor": "node scripts/vendor_libs.js",
     "checkup": "node scripts/checkup.mjs",
     "cleanup": "node scripts/cleanup.mjs",

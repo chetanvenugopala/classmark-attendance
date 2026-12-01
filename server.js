@@ -72,7 +72,8 @@ const mimeTypes = {
 async function handleGenerate(req, res) {
   const match = String(req.headers.authorization || '').match(/^Bearer\s+(.+)$/i);
   if (!match) return sendJson(res, 401, { error: 'Sign in to use Gemini features.' });
-  try { await verifyFirebaseIdToken(match[1]); }
+  let user;
+  try { user = await verifyFirebaseIdToken(match[1]); }
   catch (error) {
     if (error.code === 'CERTS_UNAVAILABLE') return sendJson(res, 503, { error: error.message });
     return sendJson(res, 401, { error: 'Your sign-in expired. Sign in again and retry.' });
@@ -81,8 +82,11 @@ async function handleGenerate(req, res) {
   let input;
   try { input = await readJson(req); }
   catch (err) { return sendJson(res, err.status || 400, { error: err.message || 'Could not read request' }); }
-  try { return sendJson(res, 200, await generateGemini(input)); }
-  catch (error) { return sendJson(res, error.status || 500, { error: error.message || 'Gemini request failed.' }); }
+  try { return sendJson(res, 200, await generateGemini(input, user.uid)); }
+  catch (error) {
+    if (error.retryAfter) res.setHeader('Retry-After', String(error.retryAfter));
+    return sendJson(res, error.status || 500, { error: error.message || 'Gemini request failed.' });
+  }
 }
 
 const server = http.createServer(async (req, res) => {
