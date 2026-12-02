@@ -16,6 +16,7 @@ const requiredFiles = [
   'server.js',
   'www/vendor/jspdf.umd.min.js',
   'www/vendor/xlsx.full.min.js',
+  'www/vendor/app-check-config.js',
   'www/vendor/firebase-sync.js',
 ];
 
@@ -42,7 +43,15 @@ if (fs.existsSync(htmlPath)) {
   }
 }
 
-const jsFiles = ['server.js', 'lib/firebase-token.js', 'lib/gemini-proxy.js', 'api/gemini/generate.js', 'api/gemini/status.js'];
+const jsFiles = [
+  'server.js',
+  'lib/firebase-token.js',
+  'lib/app-check-token.js',
+  'lib/gemini-proxy.js',
+  'api/gemini/generate.js',
+  'api/gemini/status.js',
+  'www/day-records.js',
+];
 for (const relative of jsFiles) {
   const file = path.join(root, relative);
   if (!fs.existsSync(file)) continue;

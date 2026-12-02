@@ -406,6 +406,7 @@ scripts/vendor_libs.js      Bundles browser libraries into `www/vendor`
 keystore/debug.keystore     Stable debug key (personal use only)
 .github/workflows/          CI that builds the debug APK on every push
 api/                        Vercel serverless functions (Gemini proxy)
+wiki/                       Versioned documentation for the complete repository
 ```
 
 ---

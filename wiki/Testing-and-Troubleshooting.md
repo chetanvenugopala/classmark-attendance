@@ -10,6 +10,8 @@ git diff --check
 
 The tests cover repeated attendance marks, App Check token verification, Gemini App Check enforcement, and Gemini proxy validation.
 
+The health check also validates generated App Check configuration, server-side App Check verification, the browser day-record helper, and all local HTML references.
+
 Common checks:
 
 - Missing vendor assets: run `npm run vendor`.
