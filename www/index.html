@@ -2229,9 +2229,10 @@ window.va = window.va || function () { (window.vaq = window.vaq || []).push(argu
     <h3 id="dayEditorTitle">Subject</h3>
     <p style="font-size:12px; opacity:0.5; margin:-6px 0 16px;" id="dayEditorDate"></p>
     <div style="display:flex; gap:10px; margin-bottom:10px;">
-      <button class="action-btn present" id="dayEditorPresent" style="flex:1;">Present</button>
-      <button class="action-btn absent" id="dayEditorAbsent" style="flex:1;">Absent</button>
+      <button class="action-btn present" id="dayEditorPresent" style="flex:1;">+ Present mark</button>
+      <button class="action-btn absent" id="dayEditorAbsent" style="flex:1;">+ Absent mark</button>
     </div>
+    <div id="dayEditorMarks" style="display:grid; gap:8px; margin-bottom:12px;"></div>
     <button class="util-btn" id="dayEditorClear" style="width:100%; margin-bottom:16px;">Clear this day</button>
     <div class="sheet-actions">
       <button class="btn btn-secondary" id="dayEditorClose" style="width:100%;">Close</button>
@@ -2409,6 +2410,7 @@ window.va = window.va || function () { (window.vaq = window.vaq || []).push(argu
 <script src="vendor/jspdf.umd.min.js"></script>
 <script src="vendor/xlsx.full.min.js"></script>
 <script src="vendor/capacitor-haptics.js"></script>
+<script src="day-records.js"></script>
 <script>
 const STORE_KEY = 'attend_data_v4';
 const SETTINGS_KEY = 'attend_settings_v4';
@@ -3923,12 +3925,18 @@ function buildEditCalendar(){
     if(!isFuture){
       cell.onclick = ()=>{
         const cur = (s.records[key]||[]);
-        const curStatus = cur.includes('present') ? 'present' : cur.includes('absent') ? 'absent' : '';
+        const curStatus = cur[0] || '';
         let next;
         if(curStatus===''){ next = 'present'; }
         else if(curStatus==='present'){ next = 'absent'; }
         else { next = null; }
-        if(next){ s.records[key] = [next]; } else { delete s.records[key]; }
+        if(next){
+          if(cur.length) DayRecords.set(cur,0,next);
+          else s.records[key] = [next];
+        } else {
+          DayRecords.remove(cur,0);
+          if(cur.length===0) delete s.records[key];
+        }
         save();
         renderStats();
         buildEditCalendar();
@@ -4081,21 +4089,45 @@ function openDayEditor(subjectId, dateKey){
 function refreshDayEditorButtons(){
   const s = state.subjects.find(x=>x.id===dayEditorCtx.subjectId); if(!s) return;
   const entries = s.records[dayEditorCtx.date] || [];
-  const status = entries.includes('present') ? 'present' : entries.includes('absent') ? 'absent' : '';
-  document.getElementById('dayEditorPresent').style.outline = status==='present' ? '2px solid #4ADE80' : 'none';
-  document.getElementById('dayEditorAbsent').style.outline = status==='absent' ? '2px solid #F87171' : 'none';
+  const marks = document.getElementById('dayEditorMarks');
+  marks.innerHTML = entries.map((status,index)=>`<div style="display:flex;align-items:center;gap:8px;"><span class="hm-chip ${status}">${status==='present'?'✓ Present':'✕ Absent'} · ${index+1}</span><button type="button" class="util-btn" data-mark-change="${index}">Change</button><button type="button" class="util-btn" data-mark-remove="${index}">Remove</button></div>`).join('');
+  marks.querySelectorAll('[data-mark-change]').forEach(button=>button.onclick=()=>changeDayEditorMark(Number(button.dataset.markChange)));
+  marks.querySelectorAll('[data-mark-remove]').forEach(button=>button.onclick=()=>removeDayEditorMark(Number(button.dataset.markRemove)));
+  document.getElementById('dayEditorClear').disabled = entries.length===0;
 }
 function setDayEditorStatus(status){
   const s = state.subjects.find(x=>x.id===dayEditorCtx.subjectId); if(!s) return;
-  if(status){ s.records[dayEditorCtx.date] = [status]; } else { delete s.records[dayEditorCtx.date]; }
+  if(!status) return;
+  if(!s.records[dayEditorCtx.date]) s.records[dayEditorCtx.date] = [];
+  DayRecords.add(s.records[dayEditorCtx.date],status);
   save();
   refreshDayEditorButtons();
   renderAll();
   haptic(H.sliderTick);
 }
+function changeDayEditorMark(index){
+  const s = state.subjects.find(x=>x.id===dayEditorCtx.subjectId); if(!s) return;
+  const entries = s.records[dayEditorCtx.date] || [];
+  if(index<0 || index>=entries.length) return;
+  DayRecords.change(entries,index);
+  save(); refreshDayEditorButtons(); renderAll(); haptic(H.sliderTick);
+}
+function removeDayEditorMark(index){
+  const s = state.subjects.find(x=>x.id===dayEditorCtx.subjectId); if(!s) return;
+  const entries = s.records[dayEditorCtx.date] || [];
+  if(index<0 || index>=entries.length) return;
+  DayRecords.remove(entries,index);
+  if(entries.length===0) delete s.records[dayEditorCtx.date];
+  save(); refreshDayEditorButtons(); renderAll(); haptic(H.sliderTick);
+}
 document.getElementById('dayEditorPresent').onclick = ()=> setDayEditorStatus('present');
 document.getElementById('dayEditorAbsent').onclick = ()=> setDayEditorStatus('absent');
-document.getElementById('dayEditorClear').onclick = ()=> setDayEditorStatus(null);
+document.getElementById('dayEditorClear').onclick = ()=>{
+  const s = state.subjects.find(x=>x.id===dayEditorCtx.subjectId); if(!s) return;
+  const entries=s.records[dayEditorCtx.date]||[];
+  DayRecords.clear(entries);
+  delete s.records[dayEditorCtx.date]; save(); refreshDayEditorButtons(); renderAll(); haptic(H.sliderTick);
+};
 document.getElementById('dayEditorClose').onclick = ()=>{
   document.getElementById('dayEditorOverlay').classList.remove('open');
   stackRemove('dayEditorOverlay');

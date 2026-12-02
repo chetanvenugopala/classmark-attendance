@@ -1,5 +1,12 @@
 # Problems overcome and stability record
 
+## December 2, 2026 — Repeated attendance marks on a day
+
+- Fixed the day editor replacing every mark on a date when adding or changing attendance.
+- Added per-mark change and remove controls; Clear this day removes all marks for that date.
+- Updated the subject edit calendar to change or remove one mark while preserving other marks on the same date.
+- Added regression coverage for editing, adding, removing, and clearing repeated marks.
+
 ## 29 November 2026 — Startup and subject-entry polish
 
 - Added an eight-second Firebase startup fallback so an unavailable authentication service cannot leave the workspace permanently on the loading screen.

@@ -1,5 +1,11 @@
 # Classmark Updates
 
+## December 2, 2026 — Repeated attendance marks
+
+- Day editing now preserves all records for a date and supports changing or removing individual marks.
+- Clear this day explicitly removes every mark on the date; calendar editing preserves other repeated marks.
+- Added regression tests for repeated marks followed by editing, adding, removing, and clearing.
+
 ## November 29, 2026 — Startup and form reliability
 
 - Prevented Firebase startup delays from trapping the app on the loading screen indefinitely.
