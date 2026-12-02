@@ -362,6 +362,8 @@ Point Vercel at the repository root. It runs `npm run vendor` and publishes `www
 
 Add your `*.vercel.app` hostname to **Firebase Authentication → Settings → Authorized domains**. Never put the Gemini key in a client-side or `NEXT_PUBLIC_` variable.
 
+For App Check setup and staged enforcement, see [App Check deployment](docs/app-check.md). Vercel builds need the public `APPCHECK_SITE_KEY` environment variable; enable Gemini proxy enforcement only after valid requests are visible in Firebase/App Check and proxy logs.
+
 ---
 
 ## Data & Privacy
@@ -372,6 +374,8 @@ Read the [Classmark Privacy Policy](www/privacy.html) and [Security Policy](SECU
 - The Gemini API key is read server-side only — `.env` locally, Vercel environment in production. Never sent to the browser or written to Firestore.
 - Timetable photos and wallpaper images stay on-device.
 - The Firebase web config includes a public Firebase API key — that's not a secret. Don't put private Gemini keys anywhere in source.
+- App Check configuration and rollout guidance are in [docs/app-check.md](docs/app-check.md); enforcement must be enabled separately in Firebase Console after monitoring.
+- Community participation follows the [Code of Conduct](CODE_OF_CONDUCT.md).
 - The Android Firebase config is kept out of Git. Restrict its API key to the `com.attendance.app` Android package and the signing certificate SHA-1 in Google Cloud Console.
 - No analytics. Google Fonts falls back to system fonts offline. Export libraries and the Firebase SDK are pre-bundled into `www/vendor` at install time — never fetched from a CDN at runtime.
 - Exported backups are user-initiated files — treat them as personal data.

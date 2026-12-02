@@ -1,5 +1,11 @@
 # Classmark Updates
 
+## December 2, 2026 — App Check and community guidance
+
+- Added App Check for web clients and Capacitor native clients, connecting attestation tokens to Firestore and Gemini proxy requests.
+- Added staged Gemini enforcement, App Check JWT validation, rollout documentation, and valid/rejected request regression tests.
+- Added a Contributor Covenant Code of Conduct and linked the App Check setup and community guidance from project docs.
+
 ## December 2, 2026 — Repeated attendance marks
 
 - Day editing now preserves all records for a date and supports changing or removing individual marks.

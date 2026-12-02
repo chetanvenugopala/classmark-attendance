@@ -29,6 +29,7 @@ function loadEnvFile() {
 loadEnvFile();
 
 const { verifyFirebaseIdToken } = require('./lib/firebase-token');
+const { checkAppCheckRequest } = require('./lib/app-check-token');
 const { generateGemini } = require('./lib/gemini-proxy');
 
 function sendJson(res, status, body) {
@@ -77,6 +78,13 @@ async function handleGenerate(req, res) {
   catch (error) {
     if (error.code === 'CERTS_UNAVAILABLE') return sendJson(res, 503, { error: error.message });
     return sendJson(res, 401, { error: 'Your sign-in expired. Sign in again and retry.' });
+  }
+
+  const appCheck = await checkAppCheckRequest(req);
+  if (!appCheck.valid) {
+    if (appCheck.unavailable && process.env.APPCHECK_ENFORCE === 'true') return sendJson(res, 503, { error: 'App Check verification is temporarily unavailable.' });
+    if (process.env.APPCHECK_ENFORCE === 'true') return sendJson(res, 401, { error: 'This request did not pass app verification. Update or reopen Classmark and try again.' });
+    console.warn(`[App Check observe] ${appCheck.tokenPresent ? 'invalid' : 'missing'} token on Gemini request`);
   }
 
   let input;

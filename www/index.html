@@ -2410,6 +2410,7 @@ window.va = window.va || function () { (window.vaq = window.vaq || []).push(argu
 <script src="vendor/jspdf.umd.min.js"></script>
 <script src="vendor/xlsx.full.min.js"></script>
 <script src="vendor/capacitor-haptics.js"></script>
+<script src="vendor/app-check-config.js"></script>
 <script src="day-records.js"></script>
 <script>
 const STORE_KEY = 'attend_data_v4';
@@ -4607,8 +4608,13 @@ requestAnimationFrame(()=> moveLens(0));
     }catch(e){ throw new Error('Sign in again to use Gemini features.'); }
     let res;
     try{
+      const headers={'Content-Type':'application/json','Authorization':'Bearer '+token};
+      if(typeof window.classmarkGetAppCheckToken==='function'){
+        try{ headers['X-Firebase-AppCheck']=await window.classmarkGetAppCheckToken(); }
+        catch(error){ console.warn('[Classmark App Check] Could not obtain a request token:',error); }
+      }
       res=await fetch('/api/gemini/generate',{
-        method:'POST',headers:{'Content-Type':'application/json','Authorization':'Bearer '+token},body:JSON.stringify({parts,schema,model})
+        method:'POST',headers,body:JSON.stringify({parts,schema,model})
       });
     }catch(e){
       throw new Error('Could not reach the Gemini service. Check your connection and try again.');

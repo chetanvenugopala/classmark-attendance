@@ -87,11 +87,11 @@
 **How:** Register the release package and both release fingerprints in Firebase and Google Cloud, verify authorized domains and OAuth consent-screen publication, then test native sign-in with a release-signed build before exposing the button.
 **Reference:** https://firebase.google.com/docs/auth/android/google-signin
 
-### [PENDING] H4. Verify Firebase production controls and App Check decision
-**What:** `firestore.rules` correctly restricts the workspace to the matching signed-in UID, but deployment state, App Check, quota plan, and Auth provider settings are external and unverified.
+### [PENDING] H4. Verify Firebase production controls and App Check rollout
+**What:** `firestore.rules` correctly restricts the workspace to the matching signed-in UID. App Check client support is implemented for web (reCAPTCHA Enterprise) and Capacitor native apps (Play Integrity on Android; App Attest/DeviceCheck on iOS), but provider registrations, production keys, metrics, and enforcement are Firebase Console settings and remain unverified.
 **Why:** Production data protection depends on deployed rules and correctly configured Firebase services, not only the local rules file.
 **Where:** `firestore.rules:13-47`, Firebase Console > Firestore > Rules and Authentication
-**How:** Deploy and test the rules with authenticated and cross-user cases, verify email/password, Google, and phone providers, enable App Check where compatible, and confirm billing/quota alerts for the production project.
+**How:** Follow `docs/app-check.md`: register all app IDs and providers, build clients with App Check, observe valid traffic before enforcing Cloud Firestore and the Gemini proxy, test rejected-token behavior, deploy and test rules with authenticated and cross-user cases, verify Auth providers, and confirm billing/quota alerts.
 **Reference:** https://firebase.google.com/docs/firestore/security/rules-conditions
 
 ### [PENDING] H5. Run a signed release test matrix

@@ -1,5 +1,13 @@
 # Problems overcome and stability record
 
+## December 2, 2026 — Firebase App Check rollout
+
+- Added web reCAPTCHA Enterprise App Check and native Capacitor App Check token bridging for Firestore.
+- Added Firebase App Check JWT verification to the Gemini proxy with observation mode and opt-in enforcement to support staged rollout.
+- Documented local, development, and production provider setup, monitoring, enforcement, rollback, and expected rejection behavior.
+- Added App Check token and endpoint enforcement regression tests and a project Code of Conduct.
+- Production provider registration, valid traffic metrics, and service enforcement remain external Firebase Console steps and are not verified by repository changes.
+
 ## December 2, 2026 — Repeated attendance marks on a day
 
 - Fixed the day editor replacing every mark on a date when adding or changing attendance.

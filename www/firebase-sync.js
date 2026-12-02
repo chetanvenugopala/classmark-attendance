@@ -1,4 +1,7 @@
 import { initializeApp, getApps } from 'firebase/app';
+import { initializeAppCheck, CustomProvider, ReCaptchaEnterpriseProvider, getToken } from 'firebase/app-check';
+import { Capacitor } from '@capacitor/core';
+import { FirebaseAppCheck } from '@capacitor-firebase/app-check';
 import { GoogleAuth } from '@codetrix-studio/capacitor-google-auth';
 import {
   getAuth, onAuthStateChanged, createUserWithEmailAndPassword,
@@ -20,6 +23,35 @@ const firebaseConfig = {
 };
 
 const app = getApps().length ? getApps()[0] : initializeApp(firebaseConfig);
+const appCheckConfig = window.CLASSMARK_APPCHECK_CONFIG || {};
+let appCheck = null;
+const appCheckReady = (async () => {
+  if (Capacitor.isNativePlatform()) {
+    await FirebaseAppCheck.initialize({
+      debug: appCheckConfig.debug === true,
+      isTokenAutoRefreshEnabled: true,
+    });
+    const provider = new CustomProvider({
+      getToken: async () => {
+        const result = await FirebaseAppCheck.getToken();
+        return { token: result.token, expireTimeMillis: result.expireTimeMillis, issuedAtTimeMillis: Date.now() };
+      },
+    });
+    appCheck = initializeAppCheck(app, { provider, isTokenAutoRefreshEnabled: true });
+  } else if (appCheckConfig.siteKey) {
+    if (appCheckConfig.debug === true) self.FIREBASE_APPCHECK_DEBUG_TOKEN = true;
+    appCheck = initializeAppCheck(app, {
+      provider: new ReCaptchaEnterpriseProvider(appCheckConfig.siteKey),
+      isTokenAutoRefreshEnabled: true,
+    });
+  } else {
+    console.warn('[Classmark App Check] Missing APPCHECK_SITE_KEY; web requests are not attested.');
+  }
+  return appCheck;
+})().catch(error => {
+  console.error('[Classmark App Check] Initialization failed:', error);
+  return null;
+});
 const auth = getAuth(app);
 // The Enterprise database is named. Realtime listeners let signed-in devices
 // see changes without polling.
@@ -305,6 +337,11 @@ window.classmarkGetIdToken = async () => {
   if (!activeUser) throw new Error('Sign in to use Gemini features.');
   return activeUser.getIdToken();
 };
+window.classmarkGetAppCheckToken = async () => {
+  const instance = await appCheckReady;
+  if (!instance) throw new Error('App Check is not configured for this installation.');
+  return (await getToken(instance)).token;
+};
 // Keep the startup screen visible briefly so the app opens with a consistent,
 // calm transition even when Firebase resolves immediately from cached auth.
 const startupSplash = new Promise(resolve => setTimeout(resolve, 2000));
@@ -325,7 +362,7 @@ const handleAuthState = async user => {
   }
   if ($('cloudUserLabel')) $('cloudUserLabel').textContent = user.email || user.phoneNumber || user.displayName || 'Signed-in account';
   showStatus('Connecting…');
-  try { await startWorkspaceSync(user); }
+  try { await appCheckReady; await startWorkspaceSync(user); }
   catch (error) {
     console.error('[Classmark cloud connect]', error);
     showStatus('Sync unavailable · data stays on this device');

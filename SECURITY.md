@@ -56,6 +56,9 @@ person's information.
 - The Gemini proxy requires a Firebase ID token. The Gemini API key belongs in
   a server-side environment variable (`GEMINI_API_KEY`), never in browser code,
   a committed file, or a client-visible environment variable.
+- App Check is an additional app-attestation control for Firestore and Gemini.
+  See [the setup and rollout guide](docs/app-check.md); production enforcement
+  must be enabled after monitoring legitimate web and native client traffic.
 - Firebase web configuration includes a public API key; it is not an
   authentication secret. Restrict its use and enabled APIs in Google Cloud.
   Keep Android service configuration and signing material out of public source

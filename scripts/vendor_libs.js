@@ -14,6 +14,16 @@ const libs = [
 
 fs.mkdirSync(vendorDir, { recursive: true });
 
+const publicConfig = {
+  siteKey: process.env.APPCHECK_SITE_KEY || '',
+  debug: process.env.APPCHECK_DEBUG === 'true',
+};
+fs.writeFileSync(
+  path.join(vendorDir, 'app-check-config.js'),
+  `window.CLASSMARK_APPCHECK_CONFIG = ${JSON.stringify(publicConfig)};\n`,
+);
+console.log('[vendor] app-check-config.js');
+
 for (const lib of libs) {
   const src = path.join(root, 'node_modules', lib.from);
   const dst = path.join(vendorDir, lib.to);
