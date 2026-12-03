@@ -4796,9 +4796,10 @@ ${sourceText}`;
     const order=[1,2,3,4,5,6,0];
     entries.map((entry,index)=>({entry,index})).sort((a,b)=>order.indexOf(Number(a.entry.day))-order.indexOf(Number(b.entry.day))).forEach(({entry,index})=>{
       const row=document.createElement('div'); row.className='timetable-row';
-      const day=document.createElement('span'); day.className='tr-day'; day.textContent=dayNames[Number(entry.day)]||'Day';
+      const day=document.createElement('span'); day.className='tr-day';
+      const fullDay=dayNames[Number(entry.day)]||'Day'; day.textContent=fullDay.slice(0,3); day.setAttribute('aria-label',fullDay);
       const subject=document.createElement('span'); subject.className='tr-subject'; subject.textContent=entry.subject;
-      const remove=document.createElement('button'); remove.type='button'; remove.textContent='×'; remove.setAttribute('aria-label',`Remove ${entry.subject} on ${day.textContent}`);
+      const remove=document.createElement('button'); remove.type='button'; remove.textContent='×'; remove.setAttribute('aria-label',`Remove ${entry.subject} on ${fullDay}`);
       remove.onclick=()=>{ settings.weeklyTimetable.splice(index,1); save(); renderTimetable(); };
       row.append(day,subject,remove); $('timetableRows').appendChild(row);
     });

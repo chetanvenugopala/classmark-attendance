@@ -1,5 +1,10 @@
 # Problems overcome and stability record
 
+## December 3, 2026 — Class schedule weekday overlap
+
+- Shortened weekday labels in saved schedule rows to three-letter abbreviations so long names no longer run into course names on narrow screens.
+- Kept full weekday names available to assistive technology and in the remove-class action labels.
+
 ## December 3, 2026 — Android build Maven Central rate limiting
 
 - Updated the Android build workflow to retry Gradle dependency resolution up to two additional times when Maven Central returns HTTP 429, with backoff between attempts.

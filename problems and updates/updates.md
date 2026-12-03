@@ -1,5 +1,9 @@
 # Classmark Updates
 
+## December 3, 2026 — Class schedule weekday labels
+
+- Changed saved schedule rows to show compact weekday abbreviations while retaining full accessible weekday names.
+
 ## December 3, 2026 — Android build rate-limit retry
 
 - Added targeted retries with backoff when Gradle dependency downloads receive Maven Central HTTP 429 responses; unrelated build failures remain immediate failures.
