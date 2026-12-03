@@ -16,7 +16,7 @@ service is free from vulnerabilities.
 | Older releases and third-party forks | Not supported |
 
 The latest published release may lag behind the current source. Check the
-[releases page](https://github.com/chetanvhsk-wq/classmark-attendance/releases)
+[releases page](https://github.com/chetanvenugopala/classmark-attendance/releases)
 and the [updates and problems log](problems%20and%20updates/updates.md) before
 relying on a particular version.
 
