@@ -1,5 +1,11 @@
 # Classmark Updates
 
+## December 3, 2026 — Report-only Content Security Policy
+
+- Added a report-only CSP to Vercel and local preview responses using a canonical policy file and hashes for current inline scripts.
+- Extended `npm run checkup` to catch CSP hash/configuration drift and unsafe script allowances.
+- Added a CSP resource inventory and rollout guide; style attributes remain allowed while the UI uses inline styling.
+
 ## December 3, 2026 — Behavioral test suite
 
 - Added shared core functions for attendance calculations, cloud workspace merging, import parsing, auth error mapping, and reminder ID validation.

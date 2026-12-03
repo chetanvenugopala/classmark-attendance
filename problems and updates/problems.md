@@ -1,5 +1,11 @@
 # Problems overcome and stability record
 
+## December 3, 2026 — Content Security Policy rollout
+
+- Added a Content-Security-Policy-Report-Only header for Vercel and the local preview server, with a baseline directive set and hashes for the page's inline scripts.
+- Added checkup validation for script hashes, required directives, report-only rollout state, and matching Vercel/server configuration.
+- Documented current inline HTML/CSS use, third-party origins, and the steps needed before enforcement. Inline styles remain allowed pending a UI cleanup.
+
 ## December 3, 2026 — Missing behavioral test coverage
 
 - Added Node.js behavioral tests for attendance totals and target guidance, cloud workspace merging, import parsing, Firebase authentication error messages, and reminder notification ID filtering.

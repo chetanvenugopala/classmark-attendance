@@ -7,6 +7,7 @@ const WEB_ROOT = path.join(ROOT, 'www');
 const PORT = Number(process.env.PORT || 8000);
 const DEFAULT_MODEL = 'gemini-3.5-flash-lite';
 const MAX_BODY = 8 * 1024 * 1024;
+const CSP_POLICY = require('./scripts/csp-policy.json');
 
 function loadEnvFile() {
   const filename = path.join(ROOT, '.env');
@@ -116,7 +117,11 @@ const server = http.createServer(async (req, res) => {
   }
   fs.stat(filename, (err, stat) => {
     if (err || !stat.isFile()) { res.writeHead(404); return res.end('Not found'); }
-    res.writeHead(200, { 'Content-Type': mimeTypes[path.extname(filename).toLowerCase()] || 'application/octet-stream', 'X-Content-Type-Options': 'nosniff' });
+    res.writeHead(200, {
+      'Content-Type': mimeTypes[path.extname(filename).toLowerCase()] || 'application/octet-stream',
+      'X-Content-Type-Options': 'nosniff',
+      [CSP_POLICY.header]: CSP_POLICY.value,
+    });
     fs.createReadStream(filename).pipe(res);
   });
 });

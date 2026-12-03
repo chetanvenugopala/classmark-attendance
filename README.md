@@ -374,6 +374,8 @@ Add your `*.vercel.app` hostname to **Firebase Authentication → Settings → A
 
 For App Check setup and staged enforcement, see [App Check deployment](docs/app-check.md). Vercel builds need the public `APPCHECK_SITE_KEY` environment variable; enable Gemini proxy enforcement only after valid requests are visible in Firebase/App Check and proxy logs.
 
+The site also sends a report-only Content Security Policy while its resource allowlist is being validated. See the [CSP inventory and rollout guide](docs/content-security-policy.md); `npm run checkup` validates the policy and inline script hashes.
+
 ---
 
 ## Data & Privacy

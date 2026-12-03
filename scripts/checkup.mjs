@@ -60,6 +60,10 @@ for (const relative of jsFiles) {
   if (result.status !== 0) failures.push(`JavaScript syntax error in ${relative}`);
 }
 
+const cspCheck = spawnSync(process.execPath, [path.join(root, 'scripts/check-csp.mjs')], { encoding: 'utf8' });
+if (cspCheck.status !== 0) failures.push(`CSP policy validation failed${cspCheck.stderr ? `: ${cspCheck.stderr.trim()}` : ''}`);
+else if (cspCheck.stdout.trim()) console.log(cspCheck.stdout.trim());
+
 if (failures.length) {
   console.error('Classmark checkup failed:');
   for (const failure of failures) console.error(`- ${failure}`);
