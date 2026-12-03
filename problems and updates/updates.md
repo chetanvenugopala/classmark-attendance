@@ -183,9 +183,9 @@ Times below are repository commit times converted to IST (Asia/Kolkata).
 - v1.0.6 is present as a repository tag but is not the latest published release.
 
 - Live web app: [classmark-attendance-nexus-9af5.vercel.app](https://classmark-attendance-nexus-9af5.vercel.app/)
-- GitHub release: [Classmark v1.0.7](https://github.com/chetanvhsk-wq/classmark-attendance/releases/tag/v1.0.7)
-- GitHub Package: [classmark-attendance](https://github.com/users/chetanvhsk-wq/packages/npm/package/classmark-attendance)
-- Latest Android workflow: [Build Android APK #38](https://github.com/chetanvhsk-wq/classmark-attendance/actions/runs/43883182553)
+- GitHub release: [Classmark v1.0.7](https://github.com/chetanvenugopala/classmark-attendance/releases/tag/v1.0.7)
+- GitHub Package: [classmark-attendance](https://github.com/users/chetanvenugopala/packages/npm/package/classmark-attendance)
+- Latest Android workflow: [Build Android APK #38](https://github.com/chetanvenugopala/classmark-attendance/actions/runs/43883182553)
 
 ### November 16, 2026 — Android Firebase sign-in fix
 
@@ -203,7 +203,7 @@ Times below are repository commit times converted to IST (Asia/Kolkata).
 - Added a validated reminder action payload that routes notification taps to the Home attendance view.
 - Verified the committed Class Mark logo remains the source artwork for the app, PWA, favicon, and Android icon generation; no icon asset replacement appeared in commit history.
 - Added a Stable Release redirect in the README and moved the problem/update logs into this folder.
-- Passed Android build workflow [44663156874](https://github.com/chetanvhsk-wq/classmark-attendance/actions/runs/44663156874); it generated and uploaded `classmark.apk` as the `attendance-apk` artifact.
+- Passed Android build workflow [44663156874](https://github.com/chetanvenugopala/classmark-attendance/actions/runs/44663156874); it generated and uploaded `classmark.apk` as the `attendance-apk` artifact.
 - Updated GitHub Actions to current Node 24-compatible major versions after CI surfaced Node 20 deprecation warnings.
 - Published state: **v1.0.7 is the latest GitHub Release**. The Android APK attached to it remains debug-signed and is not Play Store-ready.
 - CI now renames the generated APK to `classmark.apk` for the downloadable artifact and eventual release attachment.
