@@ -1,5 +1,9 @@
 # Classmark Updates
 
+## December 3, 2026 — Android build rate-limit retry
+
+- Added targeted retries with backoff when Gradle dependency downloads receive Maven Central HTTP 429 responses; unrelated build failures remain immediate failures.
+
 ## December 3, 2026 — Report-only Content Security Policy
 
 - Added a report-only CSP to Vercel and local preview responses using a canonical policy file and hashes for current inline scripts.

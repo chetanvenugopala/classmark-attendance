@@ -1,5 +1,10 @@
 # Problems overcome and stability record
 
+## December 3, 2026 — Android build Maven Central rate limiting
+
+- Updated the Android build workflow to retry Gradle dependency resolution up to two additional times when Maven Central returns HTTP 429, with backoff between attempts.
+- Other Gradle failures still stop the job on the first attempt.
+
 ## December 3, 2026 — Content Security Policy rollout
 
 - Added a Content-Security-Policy-Report-Only header for Vercel and the local preview server, with a baseline directive set and hashes for the page's inline scripts.
