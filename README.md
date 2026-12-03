@@ -15,8 +15,8 @@ It answers one question: *how many classes can I skip, or how many do I need to 
 
 <br/>
 
-[![Stable Release](https://img.shields.io/badge/Stable%20Release-latest%20GitHub%20release-2ea44f?style=for-the-badge)](https://github.com/chetanvhsk-wq/classmark-attendance/releases/latest)
-[![Build Android APK](https://github.com/chetanvhsk-wq/classmark-attendance/actions/workflows/build-apk.yml/badge.svg)](https://github.com/chetanvhsk-wq/classmark-attendance/actions)
+[![Stable Release](https://img.shields.io/badge/Stable%20Release-latest%20GitHub%20release-2ea44f?style=for-the-badge)](https://github.com/chetanvenugopala/classmark-attendance/releases/latest)
+[![Build Android APK](https://github.com/chetanvenugopala/classmark-attendance/actions/workflows/build-apk.yml/badge.svg)](https://github.com/chetanvenugopala/classmark-attendance/actions)
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 [![Live demo](https://img.shields.io/badge/Live%20demo-Classmark-ff6b6b?logo=vercel&logoColor=white)](https://classmark-attendance-nexus-9af5.vercel.app/)
 ![Platform](https://img.shields.io/badge/platform-Android%20%7C%20Web%20PWA-brightgreen)
@@ -33,7 +33,7 @@ It answers one question: *how many classes can I skip, or how many do I need to 
 | Need | Go to |
 |---|---|
 | Try the app | [Live web app](https://classmark-attendance-nexus-9af5.vercel.app/) |
-| Install Android | [Latest Stable Release](https://github.com/chetanvhsk-wq/classmark-attendance/releases/latest) |
+| Install Android | [Latest Stable Release](https://github.com/chetanvenugopala/classmark-attendance/releases/latest) |
 | See what changed | [Updates](problems%20and%20updates/updates.md) |
 | Understand the fixes | [Problems overcome](problems%20and%20updates/problems.md) |
 | Security reporting and guidance | [Security Policy](SECURITY.md) |
