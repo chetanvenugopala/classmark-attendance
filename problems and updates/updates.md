@@ -1,5 +1,9 @@
 # Classmark Updates
 
+## December 3, 2026 — Schedule day picker layout
+
+- Improved the weekly timetable day picker positioning on small screens to prevent the weekday list from covering nearby schedule and import content.
+
 ## December 3, 2026 — Class schedule weekday labels
 
 - Changed saved schedule rows to show compact weekday abbreviations while retaining full accessible weekday names.

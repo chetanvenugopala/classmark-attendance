@@ -1,5 +1,10 @@
 # Problems overcome and stability record
 
+## December 3, 2026 — Schedule day picker overlap
+
+- Fixed the weekly timetable day picker so its menu opens upward when it would run below the viewport.
+- Allowed the timetable card to show the picker above adjacent content while keeping the option list scrollable.
+
 ## December 3, 2026 — Class schedule weekday overlap
 
 - Shortened weekday labels in saved schedule rows to three-letter abbreviations so long names no longer run into course names on narrow screens.

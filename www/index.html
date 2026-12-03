@@ -692,6 +692,8 @@ body.ui-skeu.tone-light .csel-btn{ background:rgba(0,0,0,0.05); border-color:rgb
   max-height:0; opacity:0; pointer-events:none; transform:translateY(-4px) scale(0.98); transform-origin:top center;
   transition:max-height 180ms var(--ease-standard), opacity 150ms ease, transform 180ms var(--ease-standard); }
 .csel-panel.open{ max-height:260px; overflow-y:auto; opacity:1; pointer-events:auto; transform:translateY(0) scale(1); }
+.csel-wrap.drop-up .csel-panel{ top:auto; bottom:calc(100% + 6px); transform-origin:bottom center; }
+.settings-group#timetableGroup .settings-block{ overflow:visible; }
 .csel-panel,.sheet,.tp-col{ scrollbar-width:none; overscroll-behavior:contain; }
 .csel-panel::-webkit-scrollbar,.sheet::-webkit-scrollbar,.tp-col::-webkit-scrollbar{ display:none; width:0; height:0; }
 body.ui-skeu.tone-light .csel-panel{ background:rgb(245,246,249); border-color:rgba(0,0,0,0.1); }
@@ -4434,7 +4436,11 @@ function buildCustomSelect(selectEl){
     e.stopPropagation();
     const willOpen = !panel.classList.contains('open');
     closeAllCustomSelects();
-    if(willOpen){ panel.classList.add('open'); wrap.classList.add('open'); stackPush('cselPanel', closeAllCustomSelects); }
+    if(willOpen){
+      const rect=wrap.getBoundingClientRect();
+      wrap.classList.toggle('drop-up', rect.bottom + Math.min(260, window.innerHeight * .38) > window.innerHeight - 12);
+      panel.classList.add('open'); wrap.classList.add('open'); stackPush('cselPanel', closeAllCustomSelects);
+    }
   };
   wrap.querySelectorAll('.csel-opt').forEach(o=>{
     o.onclick = (e)=>{
