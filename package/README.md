@@ -11,11 +11,11 @@ Before publishing a web or Android release, deploy the policy at a public HTTPS 
 Configure npm for the GitHub Packages registry:
 
 ```ini
-@chetanvhsk-wq:registry=https://npm.pkg.github.com
+@chetanvenugopala:registry=https://npm.pkg.github.com
 ```
 
 Then install:
 
 ```bash
-npm install @chetanvhsk-wq/classmark-attendance
+npm install @chetanvenugopala/classmark-attendance
 ```
