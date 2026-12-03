@@ -127,9 +127,9 @@ The earlier floating-plus removal was a temporary intermediate state; the curren
 
 ## Release verification
 
-- The latest published GitHub Release is [Classmark v1.0.3](https://github.com/chetanvhsk-wq/classmark-attendance/releases/tag/v1.0.3).
+- The latest published GitHub Release is [Classmark v1.0.3](https://github.com/chetanvenugopala/classmark-attendance/releases/tag/v1.0.3).
 - The repository also contains a v1.0.6 tag, but GitHub does not list a published release for that tag. v1.0.7 is the next unique candidate tag; it remains unpublished pending explicit approval.
-- Candidate CI: [Android build run 44663156874](https://github.com/chetanvhsk-wq/classmark-attendance/actions/runs/44663156874) passed and uploaded the `attendance-apk` artifact containing `classmark.apk`.
+- Candidate CI: [Android build run 44663156874](https://github.com/chetanvenugopala/classmark-attendance/actions/runs/44663156874) passed and uploaded the `attendance-apk` artifact containing `classmark.apk`.
 - Main is protected by a required code-owner approval; the candidate PR cannot be merged until that review is recorded.
 - Release assets and workflow runs must be rechecked at publication time; historical links in older notes are not evidence of current availability.
 
