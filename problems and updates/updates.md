@@ -1,5 +1,11 @@
 # Classmark Updates
 
+## December 3, 2026 — Behavioral test suite
+
+- Added shared core functions for attendance calculations, cloud workspace merging, import parsing, auth error mapping, and reminder ID validation.
+- Added Node.js behavioral regression tests and wired `npm test` into the project checkup workflow.
+- Documented local test and structural-check commands in the README and testing guide.
+
 ## December 2, 2026 — App Check and community guidance
 
 - Added App Check for web clients and Capacitor native clients, connecting attestation tokens to Firestore and Gemini proxy requests.

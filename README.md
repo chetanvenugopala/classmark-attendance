@@ -339,6 +339,16 @@ Restart `npm run dev`. The local server proxies Gemini requests server-side — 
 
 > Add `localhost` to **Firebase Authentication → Settings → Authorized domains** before testing sign-in locally. Opening `www/index.html` via `file://` won't pass Firebase's authorized-domain check.
 
+### Run behavioral tests
+
+The test suite uses Node.js's built-in test runner; no separate test framework install is required. It covers attendance totals and target guidance, cloud workspace merging, local attendance imports, authentication error mapping, reminder ID filtering, and the existing server/data regressions.
+
+```bash
+npm test
+```
+
+Run `npm run checkup` separately for syntax, required-file, and reference checks. GitHub Actions runs both commands on pushes and pull requests.
+
 ### Build the Android APK
 
 ```bash

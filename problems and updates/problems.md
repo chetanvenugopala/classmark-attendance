@@ -1,5 +1,11 @@
 # Problems overcome and stability record
 
+## December 3, 2026 — Missing behavioral test coverage
+
+- Added Node.js behavioral tests for attendance totals and target guidance, cloud workspace merging, import parsing, Firebase authentication error messages, and reminder notification ID filtering.
+- Moved the tested pure logic into `www/workspace-core.js` so the browser app and Node tests use the same functions.
+- Updated GitHub Actions to run `npm test` alongside the existing checkup and documented both local commands.
+
 ## December 2, 2026 — Firebase App Check rollout
 
 - Added web reCAPTCHA Enterprise App Check and native Capacitor App Check token bridging for Firestore.

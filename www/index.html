@@ -2412,6 +2412,7 @@ window.va = window.va || function () { (window.vaq = window.vaq || []).push(argu
 <script src="vendor/capacitor-haptics.js"></script>
 <script src="vendor/app-check-config.js"></script>
 <script src="day-records.js"></script>
+<script src="workspace-core.js"></script>
 <script>
 const STORE_KEY = 'attend_data_v4';
 const SETTINGS_KEY = 'attend_settings_v4';
@@ -3302,32 +3303,9 @@ window.addEventListener('mouseup', e=> { if(mouseSwipeDown){ mouseSwipeDown = fa
 
 /* ---------- Data model ---------- */
 function flatVals(subject){ return Object.values(subject.records).flat(); }
-function totals(s){
-  const vals = flatVals(s);
-  const rp = vals.filter(v=>v==='present').length;
-  const rt = vals.length;
-  return { present: rp + (s.basePresent||0), total: rt + (s.baseTotal||0) };
-}
-function calcPct(subject){
-  const t = totals(subject);
-  if(t.total<=0) return null;
-  return Math.round((t.present/t.total)*100);
-}
-function bunkInfo(s){
-  const t = totals(s);
-  const total = t.total, present = t.present;
-  const target = Math.min(99, Math.max(1, Number(s.target) || 75));
-  const T = target/100;
-  if(total<=0 || present < 0 || total < present) return { has:false };
-  const currentPct = present/total;
-  if(currentPct >= T){
-    const maxAbsences = Math.max(0, Math.floor(present/T - total));
-    return { has:true, safe:true, n:maxAbsences, msg: maxAbsences===0 ? 'no room to skip right now' : `can skip ${maxAbsences} more` };
-  } else {
-    const needed = Math.max(1, Math.ceil((T*total - present)/(1-T)));
-    return { has:true, safe:false, n:needed, msg:`attend ${needed} more in a row` };
-  }
-}
+const totals=ClassmarkCore.totals;
+const calcPct=ClassmarkCore.calcPct;
+const bunkInfo=ClassmarkCore.bunkInfo;
 function renderStats(){
   let totalMarked=0, totalPresent=0;
   state.subjects.forEach(s=>{
@@ -4634,51 +4612,7 @@ requestAnimationFrame(()=> moveLens(0));
     erpName:{type:'STRING'},courseCode:{type:'STRING',nullable:true},appName:{type:'STRING',nullable:true},present:{type:'INTEGER'},absent:{type:'INTEGER'}
   },required:['erpName','present','absent']}};
 
-  function parseAttendance(text){
-    const lines=String(text||'').replace(/\r/g,'').split('\n').map(x=>x.trim()).filter(Boolean);
-    const tidy=x=>String(x||'').replace(/\s+/g,' ').trim();
-    const headerKey=x=>tidy(x).toLowerCase().replace(/[^a-z0-9]/g,'');
-    const finish=(code,name,present,absent)=>{
-      code=tidy(code); name=tidy(name); present=Number(present); absent=Number(absent);
-      const total=present+absent;
-      if(!name||!Number.isInteger(present)||!Number.isInteger(absent)||total<=0||present<0||absent<0) return null;
-      const practical=/\(\s*p\s*\)$/i.test(code);
-      if(practical&&!/\(\s*p\s*\)$/i.test(name)) name+=' (P)';
-      return {name,code,present,absent,total,appName:null};
-    };
-    const headerAt=lines.findIndex(line=>/(?:course\s*name|subject)/i.test(line)&&/(?:present|attended)/i.test(line)&&/(?:absent|total)/i.test(line));
-    const items=[];
-    if(headerAt>=0&&lines[headerAt].includes('\t')){
-      const heads=lines[headerAt].split('\t').map(headerKey);
-      const find=keys=>heads.findIndex(h=>keys.includes(h));
-      const codeI=find(['coursecode','subjectcode','code']);
-      const nameI=find(['coursename','subjectname','subject']);
-      const presentI=find(['presentcount','attendedcount','classesattended','attendedclasses','present']);
-      const absentI=find(['absentcount','classesabsent','absentclasses','absent']);
-      const totalI=find(['totalcount','totalclasses','classesheld','total']);
-      if(nameI>=0&&presentI>=0&&(absentI>=0||totalI>=0)){
-        for(const line of lines.slice(headerAt+1)){
-          if(/^(?:support|powered by|sr\.?\s*no)/i.test(line)) continue;
-          const cells=line.split('\t');
-          const total=cells[totalI];
-          const absent=absentI>=0?cells[absentI]:(Number(total)-Number(cells[presentI]));
-          const item=finish(codeI>=0?cells[codeI]:'',cells[nameI],cells[presentI],absent);
-          if(item) items.push(item);
-        }
-      }
-    }
-    // Fallback for copied tables whose columns are separated by spaces instead of tabs.
-    if(!items.length){
-      const row=/^\s*(?:\d+\s+)?([A-Za-z0-9][A-Za-z0-9-]*(?:\s*\(P\))?)\s+(.+?)\s+(\d+)\s+(.+?)\s+(\d+)\s+(\d+)\s+(\d+)\s+(\d+)\s+(\d+)\s+([\d.]+)\s*$/i;
-      for(const line of lines){
-        const m=line.match(row); if(!m) continue;
-        const item=finish(m[1],m[2],m[5],m[6]);
-        if(item) items.push(item);
-      }
-    }
-    const seen=new Set();
-    return items.filter(item=>{ const k=(item.code||'')+'|'+item.name; if(seen.has(k)) return false; seen.add(k); return true; });
-  }
+  const parseAttendance=ClassmarkCore.parseAttendance;
 
   async function analyse(sourceParts){
     const names=state.subjects.map(x=>x.name);
@@ -4986,12 +4920,7 @@ ${sourceText}`;
     try{ await WB.update({ json: JSON.stringify(widgetPayload()) }); }catch(e){}
   }
 
-  function isReminderNotificationId(id){
-    const dateCode=Number(id)-200000;
-    if(!Number.isInteger(dateCode)||dateCode<0||dateCode>991231) return false;
-    const month=Math.floor(dateCode/100)%100, day=dateCode%100;
-    return month>=1&&month<=12&&day>=1&&day<=31;
-  }
+  const isReminderNotificationId=ClassmarkCore.isReminderNotificationId;
 
   let scheduleQueue=Promise.resolve();
   function scheduleReminders(){

@@ -1,6 +1,6 @@
 # Testing and troubleshooting
 
-Run:
+Run the behavioral suite and structural check separately:
 
 ```bash
 npm run checkup
@@ -8,7 +8,7 @@ npm test
 git diff --check
 ```
 
-The tests cover repeated attendance marks, App Check token verification, Gemini App Check enforcement, and Gemini proxy validation.
+`npm test` uses Node's built-in test runner and covers attendance totals and target guidance, cloud workspace merge behavior, local attendance import parsing, Firebase authentication error mapping, reminder ID filtering, repeated day marks, App Check token and enforcement behavior, and Gemini proxy validation. It does not call Firebase, Android notification services, or external APIs; those integrations still need platform-level verification.
 
 The health check also validates generated App Check configuration, server-side App Check verification, the browser day-record helper, and all local HTML references.
 

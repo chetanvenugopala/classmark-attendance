@@ -51,6 +51,7 @@ const jsFiles = [
   'api/gemini/generate.js',
   'api/gemini/status.js',
   'www/day-records.js',
+  'www/workspace-core.js',
 ];
 for (const relative of jsFiles) {
   const file = path.join(root, relative);
