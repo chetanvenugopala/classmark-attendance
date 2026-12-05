@@ -1,5 +1,9 @@
 # Problems overcome and stability record
 
+## December 5, 2026 — Mobile timetable day picker
+
+- Replaced the in-card custom weekday menu with the browser's native day picker for the timetable form, preventing the options from covering nearby settings content.
+
 ## December 3, 2026 — Schedule day picker overlap
 
 - Fixed the weekly timetable day picker so its menu opens upward when it would run below the viewport.

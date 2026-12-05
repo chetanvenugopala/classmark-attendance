@@ -1,5 +1,9 @@
 # Classmark Updates
 
+## December 5, 2026 — Timetable day picker
+
+- The timetable day field now uses the native mobile picker instead of an overlapping custom menu.
+
 ## December 3, 2026 — Schedule day picker layout
 
 - Improved the weekly timetable day picker positioning on small screens to prevent the weekday list from covering nearby schedule and import content.

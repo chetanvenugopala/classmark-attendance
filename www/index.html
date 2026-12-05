@@ -468,6 +468,7 @@ body.ui-skeu.tone-light .reminder-time-select{background:rgba(0,0,0,0.05);border
 .timetable-photo-wrap img{display:block;width:100%;max-height:300px;object-fit:contain;border-radius:10px;margin-bottom:8px;background:rgba(0,0,0,.16);}
 .timetable-entry-form{display:grid;grid-template-columns:1fr 1.4fr;gap:8px;margin:14px 0 10px;}
 .timetable-entry-form select,.timetable-entry-form input{min-width:0;padding:11px 12px;border:1px solid rgba(255,255,255,.13);border-radius:11px;background:rgba(255,255,255,.06);color:rgb(var(--text));font:inherit;}
+.timetable-entry-form select{appearance:auto;-webkit-appearance:auto;min-height:48px;}
 .timetable-entry-form select option{color:#111;}
 .timetable-entry-form button{grid-column:1/-1;margin:0;}
 .timetable-rows{display:grid;gap:6px;}
@@ -4902,7 +4903,8 @@ ${sourceText}`;
     showToast(settings.reminderEnabled?`Timetable saved · ${entries.length} classes · 7:00 PM reminders enabled`:`Timetable saved · ${entries.length} classes · reminders are off`);
   };
   window.renderClassTimetable=renderTimetable;
-  buildCustomSelect($('timetableDay'));
+  // Keep the timetable day control native so mobile browsers use their
+  // picker instead of rendering a long in-card menu over nearby settings.
   renderTimetable();
 })();
 
