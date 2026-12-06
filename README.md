@@ -455,6 +455,6 @@ MIT — see [LICENSE](LICENSE).
 
 ### More from Chetan
 
-[Visit my portfolio →](https://portfolio-beta-gilt-29.vercel.app)
+[Visit my portfolio →](https://chetanvenugopala.vercel.app)
 
 </div>
