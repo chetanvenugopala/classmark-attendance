@@ -3721,14 +3721,20 @@ document.getElementById('closeHistory').onclick = ()=>{ document.getElementById(
 
 /* ---------- Swipe gestures — each swipe ADDS a new entry ---------- */
 function attachSwipe(card, id){
-  let startX=0, startY=0, dx=0, dragging=false, tickedPositive=false, tickedNegative=false;
+  let startX=0, startY=0, dx=0, dragging=false, horizontalValid=false, tickedPositive=false, tickedNegative=false;
   const leftHint = card.querySelector('.swipe-hint.left');
   const rightHint = card.querySelector('.swipe-hint.right');
-  function onStart(x,y){ startX=x; startY=y; dragging=true; dx=0; tickedPositive=false; tickedNegative=false; card.style.transition='none'; }
+  function onStart(x,y){ startX=x; startY=y; dragging=true; horizontalValid=true; dx=0; tickedPositive=false; tickedNegative=false; card.style.transition='none'; }
   function onMove(x,y){
-    if(!dragging) return;
+    if(!dragging || !horizontalValid) return;
     dx = x - startX; const dy = y - startY;
-    if(Math.abs(dy) > Math.abs(dx)) return;
+    if(Math.abs(dy) > Math.abs(dx)){
+      // Once the gesture is vertical, invalidate the horizontal swipe. This
+      // prevents pointerup from consuming a stale dx from an earlier move.
+      horizontalValid = false; dx = 0;
+      leftHint.style.opacity=0; rightHint.style.opacity=0;
+      return;
+    }
     card.style.transform = `translateX(${dx}px)`;
     leftHint.style.opacity = dx > 20 ? Math.min(1,(dx-20)/60) : 0;
     rightHint.style.opacity = dx < -20 ? Math.min(1,(-dx-20)/60) : 0;
@@ -3740,13 +3746,13 @@ function attachSwipe(card, id){
   function onEnd(){
     if(!dragging) return; dragging=false;
     card.style.transition=`transform var(--duration-spring) var(--ease-standard)`;
-    if(dx > 90){ addMark(id,'present'); } else if(dx < -90){ addMark(id,'absent'); }
+    if(horizontalValid && dx > 90){ addMark(id,'present'); } else if(horizontalValid && dx < -90){ addMark(id,'absent'); }
     card.style.transform = 'translateX(0)';
     leftHint.style.opacity=0; rightHint.style.opacity=0;
   }
   function cancel(){
     if(!dragging) return;
-    dragging = false; dx = 0;
+    dragging = false; horizontalValid = false; dx = 0;
     card.style.transition=`transform var(--duration-spring) var(--ease-standard)`;
     card.style.transform = 'translateX(0)';
     leftHint.style.opacity=0; rightHint.style.opacity=0;
