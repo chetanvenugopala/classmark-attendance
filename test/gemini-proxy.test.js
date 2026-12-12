@@ -96,3 +96,80 @@ test('enforces distributed quota via Upstash REST when configured', async () => 
     else process.env.GEMINI_USER_REQUESTS_PER_WINDOW = originalLimit;
   }
 });
+
+test('tries another configured key after a transient provider failure', async () => {
+  const originalFetch = global.fetch;
+  const originalKey1 = process.env.GEMINI_API_KEY_1;
+  const originalKey2 = process.env.GEMINI_API_KEY_2;
+  process.env.GEMINI_API_KEY_1 = 'primary-test-key';
+  process.env.GEMINI_API_KEY_2 = 'fallback-test-key';
+  let calls = 0;
+  global.fetch = async () => {
+    calls++;
+    return calls === 1
+      ? { ok: false, status: 503, json: async () => ({ error: { message: 'temporarily unavailable' } }) }
+      : response();
+  };
+  try {
+    const result = await generateGemini({ parts: [{ text: 'hello' }] }, `transient-${Date.now()}`);
+    assert.deepEqual(result, { text: '{"ok":true}' });
+    assert.equal(calls, 2);
+  } finally {
+    global.fetch = originalFetch;
+    if (originalKey1 === undefined) delete process.env.GEMINI_API_KEY_1;
+    else process.env.GEMINI_API_KEY_1 = originalKey1;
+    if (originalKey2 === undefined) delete process.env.GEMINI_API_KEY_2;
+    else process.env.GEMINI_API_KEY_2 = originalKey2;
+  }
+});
+
+test('tries another configured key after a provider rejects a key specifically', async () => {
+  const originalFetch = global.fetch;
+  const originalKey1 = process.env.GEMINI_API_KEY_1;
+  const originalKey2 = process.env.GEMINI_API_KEY_2;
+  process.env.GEMINI_API_KEY_1 = 'primary-test-key';
+  process.env.GEMINI_API_KEY_2 = 'fallback-test-key';
+  let calls = 0;
+  global.fetch = async () => {
+    calls++;
+    return calls === 1
+      ? { ok: false, status: 403, json: async () => ({ error: { message: 'API key not valid. Please pass a valid API key.' } }) }
+      : response();
+  };
+  try {
+    assert.deepEqual(await generateGemini({ parts: [{ text: 'hello' }] }, `key-${Date.now()}`), { text: '{"ok":true}' });
+    assert.equal(calls, 2);
+  } finally {
+    global.fetch = originalFetch;
+    if (originalKey1 === undefined) delete process.env.GEMINI_API_KEY_1;
+    else process.env.GEMINI_API_KEY_1 = originalKey1;
+    if (originalKey2 === undefined) delete process.env.GEMINI_API_KEY_2;
+    else process.env.GEMINI_API_KEY_2 = originalKey2;
+  }
+});
+
+test('returns useful provider client errors without retrying a valid non-retryable 4xx', async () => {
+  const originalFetch = global.fetch;
+  const originalKey1 = process.env.GEMINI_API_KEY_1;
+  const originalKey2 = process.env.GEMINI_API_KEY_2;
+  process.env.GEMINI_API_KEY_1 = 'primary-test-key';
+  process.env.GEMINI_API_KEY_2 = 'fallback-test-key';
+  let calls = 0;
+  global.fetch = async () => {
+    calls++;
+    return { ok: false, status: 400, json: async () => ({ error: { message: 'Invalid request: unsupported response schema.' } }) };
+  };
+  try {
+    await assert.rejects(
+      () => generateGemini({ parts: [{ text: 'hello' }] }, `client-error-${Date.now()}`),
+      error => error.status === 400 && /unsupported response schema/.test(error.message),
+    );
+    assert.equal(calls, 1);
+  } finally {
+    global.fetch = originalFetch;
+    if (originalKey1 === undefined) delete process.env.GEMINI_API_KEY_1;
+    else process.env.GEMINI_API_KEY_1 = originalKey1;
+    if (originalKey2 === undefined) delete process.env.GEMINI_API_KEY_2;
+    else process.env.GEMINI_API_KEY_2 = originalKey2;
+  }
+});

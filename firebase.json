@@ -5,5 +5,10 @@
     "edition": "enterprise",
     "database": "classmark-data",
     "location": "asia-south1"
+  },
+  "emulators": {
+    "firestore": {
+      "port": 8080
+    }
   }
 }

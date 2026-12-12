@@ -5055,6 +5055,7 @@ window.setClassmarkAuthGate = mode=>{
     if(title) title.textContent='Opening your workspace';
     if(description) description.textContent='Restoring your account and attendance sync…';
     if(wait){ wait.style.display='block'; wait.textContent='Connecting securely…'; }
+    if(error) error.textContent='';
     return;
   }
   if(mount) mount.appendChild(group);

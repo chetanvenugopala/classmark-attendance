@@ -30,10 +30,10 @@
 **Reference:** https://support.google.com/googleplay/android-developer/answer/11926878
 
 ### [PENDING] C2. Configure Play App Signing and a release upload key
-**What:** CI copies `keystore/debug.keystore` and publishes `classmark.apk` at `.github/workflows/build-apk.yml`.
+**What:** Push builds use an ephemeral debug key; tagged releases require protected upload-key secrets and publish a signed APK/AAB. The old committed debug keystore has been removed from the current branch.
 **Why critical:** A debug APK is not a production release artifact, and future updates require a stable protected signing path.
-**Where:** `.github/workflows/build-apk.yml:56-64`, `keystore/debug.keystore`
-**How:** Create a separate upload keystore outside Git, store its values in GitHub Actions secrets, configure a release signing task, enroll the package `com.attendance.app` in Play App Signing, and upload an AAB rather than the debug APK.
+**Where:** `.github/workflows/build-apk.yml`, `scripts/patch_android.py`, `wiki/Android-APK-Builds.md`
+**How:** Create a protected upload keystore, add the four documented GitHub Actions secrets, review/reconfigure Firebase OAuth fingerprints, and enroll the package `com.attendance.app` in Play App Signing. The workflow intentionally fails tagged releases until those secrets exist. Removing the old file does not erase it from Git history.
 **Reference:** https://developer.android.com/studio/publish/app-signing
 
 ### [PENDING] C3. Publish a privacy policy and implement account deletion
@@ -146,10 +146,10 @@
 **Reference:** https://developer.android.com/develop/ui/views/notifications/notification-permission
 
 ### [PENDING] M4. Run dependency and vulnerability review before release
-**What:** The project uses Capacitor 6, Firebase 12, Google Auth plugin RC4, jsPDF, and SheetJS, but no automated dependency audit is part of CI.
+**What:** CI runs an npm advisory check for the PDF and spreadsheet dependencies. jsPDF is upgraded to a fixed release; SheetJS is sourced from its official fixed-release CDN because npm's xlsx package remains at a vulnerable version.
 **Why:** Release builds should not ship known vulnerable or unsupported dependencies.
-**Where:** `package.json:8-18`, `package-lock.json`
-**How:** Run `npm audit --omit=dev`, review advisories manually, pin a supported Google Auth plugin release if available, and add a scheduled dependency audit workflow.
+**Where:** `package.json`, `package-lock.json`, `.github/workflows/checkup.yml`, `scripts/audit-dependencies.mjs`
+**How:** Review any audit failure for `jspdf` or `xlsx`; unrelated pre-existing advisories are reported without blocking this targeted check. The SheetJS advisories state no fixed npm release exists; use the official distribution and do not parse untrusted workbooks.
 **Reference:** https://docs.npmjs.com/cli/v10/commands/npm-audit
 
 ### [PENDING] M5. Add web security headers and deployment checks

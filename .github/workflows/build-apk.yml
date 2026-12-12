@@ -58,11 +58,6 @@ jobs:
       - name: Sync web assets
         run: npx cap sync android
 
-      - name: Use the repository's stable debug keystore
-        run: |
-          mkdir -p ~/.android
-          cp keystore/debug.keystore ~/.android/debug.keystore
-
       - name: Build debug APK
         run: |
           chmod +x android/gradlew
@@ -86,14 +81,36 @@ jobs:
             sleep "$delay"
           done
 
-      - name: Verify APK signing certificate
+      - name: Prepare protected release signing
+        if: startsWith(github.ref, 'refs/tags/')
+        env:
+          ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
         run: |
-          mkdir -p "$RUNNER_TEMP/apk-certificate"
-          unzip -p android/app/build/outputs/apk/debug/app-debug.apk META-INF/CERT.RSA > "$RUNNER_TEMP/apk-certificate/CERT.RSA"
-          openssl pkcs7 -inform DER -in "$RUNNER_TEMP/apk-certificate/CERT.RSA" -print_certs -out "$RUNNER_TEMP/apk-certificate/certificate.pem"
-          expected="$(keytool -list -v -keystore keystore/debug.keystore -storepass android -alias androiddebugkey | awk '/SHA256:/{gsub(/:/, "", $2); print toupper($2); exit}')"
-          actual="$(openssl x509 -in "$RUNNER_TEMP/apk-certificate/certificate.pem" -noout -fingerprint -sha256 | cut -d= -f2 | tr -d ':' | tr '[:lower:]' '[:upper:]')"
-          test -n "$expected" && test "$expected" = "$actual" || { echo "APK signing certificate does not match keystore/debug.keystore"; exit 1; }
+          test -n "$ANDROID_KEYSTORE_BASE64" || { echo "Missing ANDROID_KEYSTORE_BASE64 repository secret"; exit 1; }
+          test -n "$ANDROID_KEYSTORE_PASSWORD" || { echo "Missing ANDROID_KEYSTORE_PASSWORD repository secret"; exit 1; }
+          test -n "$ANDROID_KEY_ALIAS" || { echo "Missing ANDROID_KEY_ALIAS repository secret"; exit 1; }
+          test -n "$ANDROID_KEY_PASSWORD" || { echo "Missing ANDROID_KEY_PASSWORD repository secret"; exit 1; }
+          umask 077
+          keystore="$RUNNER_TEMP/classmark-upload.jks"
+          printf '%s' "$ANDROID_KEYSTORE_BASE64" | base64 --decode > "$keystore"
+          test -s "$keystore" || { echo "Decoded Android upload keystore is empty"; exit 1; }
+          {
+            echo "ANDROID_KEYSTORE_PATH=$keystore"
+            echo "ANDROID_KEYSTORE_PASSWORD=$ANDROID_KEYSTORE_PASSWORD"
+            echo "ANDROID_KEY_ALIAS=$ANDROID_KEY_ALIAS"
+            echo "ANDROID_KEY_PASSWORD=$ANDROID_KEY_PASSWORD"
+          } >> "$GITHUB_ENV"
+
+      - name: Build signed release APK and App Bundle
+        if: startsWith(github.ref, 'refs/tags/')
+        run: |
+          cd android
+          ./gradlew assembleRelease bundleRelease --no-daemon
+          cp app/build/outputs/apk/release/app-release.apk "$RUNNER_TEMP/classmark-release.apk"
+          cp app/build/outputs/bundle/release/app-release.aab "$RUNNER_TEMP/classmark-release.aab"
 
       - name: Name APK classmark.apk
         run: cp android/app/build/outputs/apk/debug/app-debug.apk android/app/build/outputs/apk/debug/classmark.apk
@@ -122,6 +139,7 @@ jobs:
 
             See [the updates log](https://github.com/chetanvhsk-wq/classmark-attendance/blob/main/problems%20and%20updates/updates.md) for details.
           files: |
-            android/app/build/outputs/apk/debug/classmark.apk
+            ${{ runner.temp }}/classmark-release.apk
+            ${{ runner.temp }}/classmark-release.aab
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
