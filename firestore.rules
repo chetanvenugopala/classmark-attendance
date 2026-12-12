@@ -23,7 +23,7 @@ service cloud.firestore {
         && request.resource.data.state.subjects is list
         && request.resource.data.state.subjects.size() <= 100
         && request.resource.data.settings is map
-        && request.resource.data.settings.keys().hasAll(['weeklyTimetable'])
+        && request.resource.data.settings.keys().hasAll(['weeklyTimetable', 'reminderEnabled', 'reminderTime'])
         && request.resource.data.settings.keys().hasOnly([
           'ui', 'skeuTone', 'glass', 'colorMode', 'accent', 'customColor',
           'fontStyle', 'wallpaperOpacity', 'reminderEnabled', 'reminderTime',

@@ -74,8 +74,8 @@
       const key = `${item.day}:${item.subject.trim().toLowerCase()}`;
       if (seen.has(key)) return false;
       seen.add(key); return true;
-    });
-    return { state: { subjects: [...byKey.values()] }, settings };
+    }).slice(0, 200);
+    return { state: { subjects: [...byKey.values()].slice(0, 100) }, settings };
   }
   function parseAttendance(text) {
     const lines = String(text || '').replace(/\r/g, '').split('\n').map(x => x.trim()).filter(Boolean);

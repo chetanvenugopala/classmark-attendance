@@ -94,7 +94,13 @@ function cloudRef(uid = activeUser?.uid) {
   return doc(db, 'users', uid, 'sync', 'workspace');
 }
 
+function resetRecaptcha() {
+  try { recaptcha?.clear(); } catch {}
+  recaptcha = null;
+}
+
 async function writeWorkspace() {
+  saveTimer = null;
   if (!activeUser || applyingRemote) return;
   const workspace = localWorkspace();
   const payload = { state: workspace.state, settings: cloudSettings(workspace.settings) };
@@ -146,17 +152,15 @@ async function startWorkspaceSync(user) {
   }
   stopWorkspaceListener?.();
   stopWorkspaceListener = onSnapshot(ref, snapshot => {
-    if (!snapshot.exists() || snapshot.metadata.hasPendingWrites) return;
+    if (!snapshot.exists() || snapshot.metadata.hasPendingWrites || saveTimer) return;
     const data = snapshot.data();
     const remote = { state: data.state || { subjects: [] }, settings: data.settings || {} };
     const remoteSignature = signature(remote);
     if (remoteSignature === lastCloudSignature) return;
-    const merged = mergeWorkspaces(localWorkspace(), remote);
     lastCloudSignature = remoteSignature;
     applyingRemote = true;
-    window.classmarkApp.replaceWorkspace(merged.state, merged.settings);
+    window.classmarkApp.replaceWorkspace(remote.state, cloudSettings(remote.settings));
     applyingRemote = false;
-    if (signature(merged) !== remoteSignature) scheduleWrite();
     showStatus('Synced');
   }, error => {
     console.error('[Classmark cloud listener]', error);
@@ -204,7 +208,12 @@ function initAuthControls() {
     if (!number) throw Object.assign(new Error('Enter your phone number with its country code.'), { code: 'auth/missing-phone-number' });
     $('phoneAuthDetails').open = true;
     if (!recaptcha) recaptcha = new RecaptchaVerifier(auth, 'recaptcha-container', { size: 'normal' });
-    pendingPhoneConfirmation = await signInWithPhoneNumber(auth, number, recaptcha);
+    try {
+      pendingPhoneConfirmation = await signInWithPhoneNumber(auth, number, recaptcha);
+    } catch (error) {
+      resetRecaptcha();
+      throw error;
+    }
     $('cloudPhoneCodeRow').style.display = 'grid';
     window.classmarkApp.notify('Verification code sent. Check your SMS.');
   });
@@ -214,9 +223,10 @@ function initAuthControls() {
     if (!code) throw Object.assign(new Error('Enter the SMS verification code.'), { code: 'auth/invalid-verification-code' });
     await pendingPhoneConfirmation.confirm(code);
     pendingPhoneConfirmation = null;
+    resetRecaptcha();
   });
   $('cloudSignOutBtn').onclick = () => runAuth(async () => {
-    clearTimeout(saveTimer);
+    clearTimeout(saveTimer); saveTimer = null;
     await writeWorkspace();
     await signOut(auth);
   });
@@ -224,7 +234,7 @@ function initAuthControls() {
     if (!activeUser) throw new Error('Sign in to delete your account.');
     const confirmed = window.confirm('Delete your Classmark account and synced attendance data? This cannot be undone.');
     if (!confirmed) return;
-    clearTimeout(saveTimer);
+    clearTimeout(saveTimer); saveTimer = null;
     await deleteDoc(cloudRef(activeUser.uid));
     await deleteUser(activeUser);
     window.classmarkApp.notify('Your account and synced workspace were deleted.');
@@ -253,6 +263,8 @@ const handleAuthState = async user => {
   stopWorkspaceListener = null;
   activeUser = user;
   if (!user) {
+    resetRecaptcha();
+    pendingPhoneConfirmation = null;
     lastCloudSignature = '';
     showStatus('Signed out', false);
     await startupSplash;

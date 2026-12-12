@@ -1756,10 +1756,6 @@ body.ui-normal.tone-dark .settings-group .settings-block{background:#181a1f !imp
 body.ui-matte .card::before,body.ui-normal .card::before,body.ui-matte .card::after,body.ui-normal .card::after{display:none !important;}
 
 </style>
-<script>
-window.va = window.va || function () { (window.vaq = window.vaq || []).push(arguments); };
-</script>
-<script defer src="/_vercel/insights/script.js"></script>
 </head>
 <body>
 <div class="auth-gate open is-loading" id="authGate" role="dialog" aria-modal="true" aria-labelledby="authGateTitle" tabindex="-1">
@@ -2936,8 +2932,9 @@ document.getElementById('exportCsvBtn').onclick = async ()=>{
     rows.push([s.code||'', s.name, t.present, t.total, pct+'%', s.target+'%']);
   });
   const csv = rows.map(r=> r.map(cell=>{
-    const str = String(cell);
-    return /[",\n]/.test(str) ? '"'+str.replace(/"/g,'""')+'"' : str;
+    let str = String(cell);
+    if(/^[=+\-@\t\r]/.test(str)) str = "'" + str;
+    return /[",\n\r]/.test(str) ? '"'+str.replace(/"/g,'""')+'"' : str;
   }).join(',')).join('\n');
   try{
     await saveFile(`attend-report-${todayStr()}.csv`, '\uFEFF' + csv, 'text/csv');
@@ -3501,7 +3498,7 @@ function renderGlyphEditor(){
   document.getElementById('glyphTextInput').oninput=e=>{settings.glyph.text=e.target.value;settings.glyph.preset='text';const preview=document.getElementById('glyphTextValuePreview');if(preview)preview.textContent=e.target.value;renderGlyphGrid('glyphEditorGrid',true);renderHomeCards();};
 }
 function homeWidgetData(){
-  let present=0,absent=0;state.subjects.forEach(s=>Object.values(s.records||{}).flat().forEach(v=>v==='present'?present++:absent++));
+  let present=0,absent=0;state.subjects.forEach(s=>{const t=totals(s);present+=t.present;absent+=Math.max(0,t.total-t.present);});
   const total=present+absent,pct=total?Math.round(present/total*100):0;
   const targets=state.subjects.map(s=>Number(s.target||settings.target||75));
   const target=targets.length?Math.round(targets.reduce((a,b)=>a+b,0)/targets.length):75;
@@ -3954,8 +3951,8 @@ document.getElementById('confirmEdit').onclick = ()=>{
   const vals = flatVals(s);
   const recordPresent = vals.filter(v=>v==='present').length;
   const recordTotal = vals.length;
-  const newPresent = Math.max(0, parseInt(document.getElementById('editPresentCount').value) || 0, recordPresent);
-  const newTotal = Math.max(0, parseInt(document.getElementById('editTotalCount').value) || 0, recordTotal);
+  const newPresent = Math.max(0, parseInt(document.getElementById('editPresentCount').value, 10) || 0, recordPresent);
+  const newTotal = Math.max(newPresent, parseInt(document.getElementById('editTotalCount').value, 10) || 0, recordTotal);
 
   const oldName=s.name;
   s.name = name;
@@ -3963,7 +3960,7 @@ document.getElementById('confirmEdit').onclick = ()=>{
   s.target = target;
   s.color = pickedEditColor;
   s.basePresent = newPresent - recordPresent;
-  s.baseTotal = newTotal - recordTotal;
+  s.baseTotal = Math.max(s.basePresent, newTotal - recordTotal);
 
   save();
   document.getElementById('editOverlay').classList.remove('open');
@@ -4612,7 +4609,9 @@ requestAnimationFrame(()=> moveLens(0));
     }
     if(!res.ok){
       let msg=''; try{ const payload=await res.json(); msg=payload&&payload.error||''; }catch(e){}
-      throw new Error(msg||'Gemini request failed ('+res.status+')');
+      const err=new Error(msg||'Gemini request failed ('+res.status+')');
+      err.status=res.status;
+      throw err;
     }
     const data=await res.json();
     if(typeof data.text!=='string'||!data.text) throw new Error('Gemini returned nothing');
@@ -4670,8 +4669,7 @@ ${sourceText}`;
         state.subjects.push(sub); added++;
       }else { updated++; if(it.code&&!sub.code) sub.code=it.code; }
       const vals=flatVals(sub),rp=vals.filter(v=>v==='present').length,rt=vals.length;
-      sub.basePresent=it.present-rp; sub.baseTotal=it.total-rt;
-      if(sub.baseTotal<0||sub.basePresent<0){ sub.basePresent=Math.max(0,sub.basePresent); sub.baseTotal=Math.max(sub.basePresent,sub.baseTotal); }
+      sub.basePresent=Math.max(0, it.present-rp); sub.baseTotal=Math.max(sub.basePresent, it.total-rt);
     });
     save(); renderAll(); lset(K_LAST,String(Date.now())); refreshUI();
     return {updated,added};
@@ -4738,6 +4736,7 @@ ${sourceText}`;
         let aiItems;
         try { aiItems=await analyse(parts); }
         catch(firstError){
+          if(firstError && firstError.status && firstError.status < 500) throw firstError;
           showToast('Gemini is busy — retrying once…');
           aiItems=await analyse(parts);
         }

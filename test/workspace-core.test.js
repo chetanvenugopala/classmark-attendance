@@ -51,3 +51,16 @@ test('reminder cancellation recognizes only plausible Classmark date IDs', () =>
   assert.equal(Core.isReminderNotificationId(200000 + 1332), false);
   assert.equal(Core.isReminderNotificationId(199999), false);
 });
+
+test('cloud merge caps subjects at 100 and weeklyTimetable at 200', () => {
+  const localSubjects = Array.from({ length: 70 }, (_, i) => ({ name: `L${i}`, records: {} }));
+  const remoteSubjects = Array.from({ length: 70 }, (_, i) => ({ name: `R${i}`, records: {} }));
+  const localTable = Array.from({ length: 150 }, (_, i) => ({ day: i % 7, subject: `L${i}` }));
+  const remoteTable = Array.from({ length: 150 }, (_, i) => ({ day: i % 7, subject: `R${i}` }));
+  const merged = Core.mergeWorkspaces(
+    { state: { subjects: localSubjects }, settings: { weeklyTimetable: localTable } },
+    { state: { subjects: remoteSubjects }, settings: { weeklyTimetable: remoteTable } },
+  );
+  assert.equal(merged.state.subjects.length, 100);
+  assert.equal(merged.settings.weeklyTimetable.length, 200);
+});
