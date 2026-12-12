@@ -2,7 +2,23 @@
   const allowedSettings = [
     'ui', 'skeuTone', 'glass', 'colorMode', 'accent', 'customColor', 'fontStyle',
     'wallpaperOpacity', 'reminderEnabled', 'reminderTime', 'reminderDefaultsV2', 'weeklyTimetable',
+    'homeCards', 'glyphEnabled', 'glyphMotionEnabled', 'homeWidgets', 'homeWidgetsEnabled', 'glyph',
   ];
+  const homeCards = { overall: 'Overall', subjects: 'Subjects', safe: 'Safe subjects', glyph: 'Glyph' };
+  const homeWidgetIds = ['trend', 'activity', 'mix', 'target', 'streak', 'subjects', 'recent', 'safe', 'needs', 'goal'];
+  const glyphPresets = [
+    'streak', 'heart', 'star', 'smile', 'wave', 'checker', 'blinkBot', 'scanBot', 'waveBot',
+    'pulseBot', 'ghost', 'equalizer', 'orbit', 'cat', 'rocket', 'fish', 'ufo', 'alien',
+    'bat', 'heartbeat', 'bounce', 'rain', 'spinner', 'ripple', 'dna', 'clockHands', 'text', 'custom',
+  ];
+  const glyphColors = ['accent', '#7aa2ff', '#ba78ff', '#6edc96', '#ff9f5a', '#ff78aa', '#ff6e6e', '#5ad1d1'];
+  const settingChoices = {
+    ui: ['skeu', 'glass', 'matte', 'normal'],
+    skeuTone: ['light', 'dark'],
+    colorMode: ['preset', 'custom', 'wallpaper'],
+    accent: ['red', 'blue', 'purple', 'green', 'orange', 'pink'],
+    fontStyle: ['default', 'rounded', 'handwritten', 'serif', 'squared'],
+  };
 
   function totals(subject) {
     const values = Object.values(subject?.records || {}).flat();
@@ -29,13 +45,80 @@
   }
   function cloudSettings(settings = {}) {
     const result = {};
-    allowedSettings.forEach(key => { if (Object.prototype.hasOwnProperty.call(settings, key)) result[key] = settings[key]; });
+    allowedSettings.forEach(key => {
+      if (!Object.prototype.hasOwnProperty.call(settings, key)) return;
+      const value = settings[key];
+      if (settingChoices[key]) {
+        result[key] = settingChoices[key].includes(value) ? value : settingChoices[key][0];
+      } else if (key === 'glass' || key === 'wallpaperOpacity') {
+        const number = Number(value);
+        result[key] = Number.isFinite(number) ? Math.min(100, Math.max(0, Math.round(number))) : (key === 'glass' ? 55 : 100);
+      } else if (key === 'customColor') {
+        result[key] = /^#(?:[0-9a-f]{3}|[0-9a-f]{6})$/i.test(value) ? value : '#ff6e6e';
+      } else if (key === 'reminderDefaultsV2') {
+        result[key] = value === true;
+      } else if (key === 'weeklyTimetable' || key === 'reminderTime') {
+        result[key] = value;
+      } else if (key === 'reminderEnabled') {
+        result[key] = value === true;
+      } else if (key === 'glyphEnabled' || key === 'glyphMotionEnabled' || key === 'homeWidgetsEnabled') {
+        result[key] = value !== false;
+      } else if (key === 'homeWidgets') {
+        result[key] = Array.isArray(value) ? [...new Set(value.filter(id => homeWidgetIds.includes(id)))].slice(0, 10) : [];
+      } else if (key === 'homeCards') {
+        const source = value && typeof value === 'object' && !Array.isArray(value) ? value : {};
+        result[key] = Object.fromEntries(Object.entries(homeCards).map(([id, label]) => {
+          const card = source[id] && typeof source[id] === 'object' && !Array.isArray(source[id]) ? source[id] : {};
+          return [id, {
+            label: typeof card.label === 'string' && card.label.trim() ? card.label.trim().slice(0, 60) : label,
+            enabled: id === 'overall' || id === 'subjects' || card.enabled !== false,
+          }];
+        }));
+      } else if (key === 'glyph') {
+        const glyph = value && typeof value === 'object' && !Array.isArray(value) ? value : {};
+        const pattern = Array.isArray(glyph.customPattern)
+          ? [...new Set(glyph.customPattern.filter(index => Number.isInteger(index) && index >= 0 && index < 200))].slice(0, 200)
+          : [];
+        result[key] = {
+          preset: glyphPresets.includes(glyph.preset) ? glyph.preset : 'streak',
+          color: glyphColors.includes(glyph.color) ? glyph.color : 'accent',
+          customPattern: pattern,
+          text: typeof glyph.text === 'string' ? glyph.text.slice(0, 60) : 'AB',
+          textStyle: ['block', 'dot', 'outline'].includes(glyph.textStyle) ? glyph.textStyle : 'block',
+        };
+      }
+    });
     result.weeklyTimetable = Array.isArray(result.weeklyTimetable)
       ? result.weeklyTimetable.filter(x => x && Number.isInteger(Number(x.day)) && Number(x.day) >= 0 && Number(x.day) <= 6 && typeof x.subject === 'string')
-        .slice(0, 200).map(x => ({ day: Number(x.day), subject: x.subject.slice(0, 120) })) : [];
+        .slice(0, 200).map(x => ({ day: Number(x.day), subject: x.subject.trim().slice(0, 120) })).filter(x => x.subject) : [];
     result.reminderEnabled = result.reminderEnabled === true;
     result.reminderTime = /^([01][0-9]|2[0-3]):[0-5][0-9]$/.test(String(result.reminderTime || '')) ? String(result.reminderTime) : '19:00';
     return result;
+  }
+  function createAuthStateCallback(onAuthState, onTimeout, timeoutMs = 8000, timers = globalThis) {
+    let resolved = false;
+    const timer = timers.setTimeout(() => {
+      if (!resolved) onTimeout();
+    }, timeoutMs);
+    return user => {
+      if (!resolved) {
+        resolved = true;
+        timers.clearTimeout(timer);
+      }
+      return onAuthState(user);
+    };
+  }
+  async function deleteAccountData({ reauthenticate, deleteWorkspace, deleteAccount }) {
+    await reauthenticate();
+    await deleteWorkspace();
+    try {
+      await deleteAccount();
+    } catch (error) {
+      const partial = new Error('Your synced workspace was deleted, but Firebase could not finish deleting the account. Sign in again and retry; deleting the workspace again is safe.');
+      partial.code = 'classmark/partial-account-deletion';
+      partial.cause = error;
+      throw partial;
+    }
   }
   function clone(value) { return value == null ? value : JSON.parse(JSON.stringify(value)); }
   function subjectKey(subject) {
@@ -67,8 +150,14 @@
         basePresent: useSecondBaseline ? Number(subject.basePresent || 0) : Number(first.basePresent || 0),
         baseTotal: useSecondBaseline ? Number(subject.baseTotal || 0) : Number(first.baseTotal || 0) });
     });
-    const cloudPrefs = cloudSettings(remote?.settings || {}), localPrefs = cloudSettings(local?.settings || {});
+    const remoteSettings = remote?.settings || {};
+    const cloudPrefs = cloudSettings(remoteSettings), localPrefs = cloudSettings(local?.settings || {});
     const settings = { ...localPrefs, ...cloudPrefs };
+    ['homeCards', 'glyphEnabled', 'glyphMotionEnabled', 'homeWidgets', 'homeWidgetsEnabled', 'glyph'].forEach(key => {
+      if (!Object.prototype.hasOwnProperty.call(remoteSettings, key)) settings[key] = localPrefs[key];
+    });
+    if (!Object.prototype.hasOwnProperty.call(remoteSettings, 'reminderEnabled')) settings.reminderEnabled = localPrefs.reminderEnabled;
+    if (!Object.prototype.hasOwnProperty.call(remoteSettings, 'reminderTime')) settings.reminderTime = localPrefs.reminderTime;
     const seen = new Set();
     settings.weeklyTimetable = [...localPrefs.weeklyTimetable, ...cloudPrefs.weeklyTimetable].filter(item => {
       const key = `${item.day}:${item.subject.trim().toLowerCase()}`;
@@ -123,6 +212,7 @@
       'auth/captcha-check-failed':'Complete the reCAPTCHA and try again.', 'auth/too-many-requests':'Too many attempts. Wait a little and try again.',
       'auth/requires-recent-login':'For security, sign in again before deleting your account.',
     };
+    if (code === 'classmark/partial-account-deletion') return error.message;
     return messages[code] || error?.message || 'Firebase could not complete that request.';
   }
   function isReminderNotificationId(id) {
@@ -131,7 +221,10 @@
     const month = Math.floor(code / 100) % 100, day = code % 100;
     return month >= 1 && month <= 12 && day >= 1 && day <= 31;
   }
-  const api = { totals, calcPct, bunkInfo, cloudSettings, mergeRecords, mergeWorkspaces, parseAttendance, authError, isReminderNotificationId };
+  const api = {
+    totals, calcPct, bunkInfo, cloudSettings, createAuthStateCallback, deleteAccountData,
+    mergeRecords, mergeWorkspaces, parseAttendance, authError, isReminderNotificationId,
+  };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else root.ClassmarkCore = api;
 })(typeof globalThis !== 'undefined' ? globalThis : this);

@@ -4,6 +4,8 @@ node_modules/
 !.env.example
 google-services.json
 android/
+keystore/
+*.jks
 __pycache__/
 *.pyc
 www/vendor/

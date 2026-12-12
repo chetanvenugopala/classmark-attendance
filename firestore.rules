@@ -1,40 +1,123 @@
 rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
-    // Assumed data model: users/{uid}/sync/workspace
-    // Required fields: schemaVersion (integer 1), state (map), settings (map),
-    // updatedAt (timestamp written by Firebase serverTimestamp()).
-    // state.subjects is a list (max 100) of objects with: id (string, max 64),
-    // name (string, max 120), code (string, max 40), target (integer 1-99),
-    // color (hex string), records (date-keyed map of present/absent arrays),
-    // basePresent (nonnegative integer), and baseTotal (integer >= basePresent).
-    // settings contains only UI preferences, reminder settings and a weekly
-    // timetable list (max 200). Gemini API keys and image data are excluded.
+    // Data model: users/{uid}/sync/workspace
+    // The workspace contains schemaVersion, state.subjects, allowlisted UI
+    // settings, and a server timestamp. Subjects contain id, name, code,
+    // target, color, records, basePresent, and baseTotal. Dated records map
+    // YYYY-MM-DD to lists of present/absent marks; historical baselines require
+    // 0 <= basePresent <= baseTotal. Device-only images and API keys are never
+    // synced.
+    //
+    // Firestore Rules cannot iterate arbitrary nested lists/maps. The envelope,
+    // settings, list sizes, identity, and timestamp are checked here; the app
+    // also normalizes nested attendance records before applying remote data.
     function signedInAs(uid) {
       return request.auth != null && request.auth.uid == uid;
     }
 
-    function validWorkspace() {
-      return request.resource.data.keys().hasAll(['schemaVersion', 'state', 'settings', 'updatedAt'])
-        && request.resource.data.keys().hasOnly(['schemaVersion', 'state', 'settings', 'updatedAt'])
-        && request.resource.data.schemaVersion == 1
-        && request.resource.data.state is map
-        && request.resource.data.state.keys().hasOnly(['subjects'])
-        && request.resource.data.state.subjects is list
-        && request.resource.data.state.subjects.size() <= 100
-        && request.resource.data.settings is map
-        && request.resource.data.settings.keys().hasAll(['weeklyTimetable', 'reminderEnabled', 'reminderTime'])
-        && request.resource.data.settings.keys().hasOnly([
+    function validOptionalChoice(data, field, choices) {
+      return !(field in data) || data[field] in choices;
+    }
+
+    function validOptionalInteger(data, field, minimum, maximum) {
+      return !(field in data) ||
+        (data[field] is int && data[field] >= minimum && data[field] <= maximum);
+    }
+
+    function validOptionalString(data, field, maximumLength) {
+      return !(field in data) ||
+        (data[field] is string && data[field].size() <= maximumLength);
+    }
+
+    function validHomeCard(cards, key, requiredEnabled) {
+      return cards[key] is map
+        && cards[key].keys().hasAll(['label', 'enabled'])
+        && cards[key].keys().hasOnly(['label', 'enabled'])
+        && cards[key].label is string
+        && cards[key].label.size() > 0
+        && cards[key].label.size() <= 60
+        && cards[key].enabled is bool
+        && (!requiredEnabled || cards[key].enabled == true);
+    }
+
+    function validHomeCards(cards) {
+      return cards is map
+        && cards.keys().hasAll(['overall', 'subjects', 'safe', 'glyph'])
+        && cards.keys().hasOnly(['overall', 'subjects', 'safe', 'glyph'])
+        && validHomeCard(cards, 'overall', true)
+        && validHomeCard(cards, 'subjects', true)
+        && validHomeCard(cards, 'safe', false)
+        && validHomeCard(cards, 'glyph', false);
+    }
+
+    function validGlyph(glyph) {
+      return glyph is map
+        && glyph.keys().hasAll(['preset', 'color', 'customPattern', 'text', 'textStyle'])
+        && glyph.keys().hasOnly(['preset', 'color', 'customPattern', 'text', 'textStyle'])
+        && glyph.preset in [
+          'streak', 'heart', 'star', 'smile', 'wave', 'checker', 'blinkBot', 'scanBot',
+          'waveBot', 'pulseBot', 'ghost', 'equalizer', 'orbit', 'cat', 'rocket', 'fish',
+          'ufo', 'alien', 'bat', 'heartbeat', 'bounce', 'rain', 'spinner', 'ripple',
+          'dna', 'clockHands', 'text', 'custom'
+        ]
+        && glyph.color in ['accent', '#7aa2ff', '#ba78ff', '#6edc96', '#ff9f5a', '#ff78aa', '#ff6e6e', '#5ad1d1']
+        && glyph.customPattern is list
+        && glyph.customPattern.size() <= 200
+        && glyph.text is string
+        && glyph.text.size() <= 60
+        && glyph.textStyle in ['block', 'dot', 'outline'];
+    }
+
+    function validSettings(settings) {
+      return settings is map
+        && settings.keys().hasAll(['weeklyTimetable', 'reminderEnabled', 'reminderTime'])
+        && settings.keys().hasOnly([
           'ui', 'skeuTone', 'glass', 'colorMode', 'accent', 'customColor',
           'fontStyle', 'wallpaperOpacity', 'reminderEnabled', 'reminderTime',
-          'reminderDefaultsV2', 'weeklyTimetable'
+          'reminderDefaultsV2', 'weeklyTimetable', 'homeCards', 'glyphEnabled',
+          'glyphMotionEnabled', 'homeWidgets', 'homeWidgetsEnabled', 'glyph'
         ])
-        && request.resource.data.settings.weeklyTimetable is list
-        && request.resource.data.settings.weeklyTimetable.size() <= 200
-        && request.resource.data.settings.reminderEnabled is bool
-        && request.resource.data.settings.reminderTime is string
-        && request.resource.data.settings.reminderTime.matches('^([01][0-9]|2[0-3]):[0-5][0-9]$')
-        && request.resource.data.updatedAt is timestamp;
+        && validOptionalChoice(settings, 'ui', ['skeu', 'glass', 'matte', 'normal'])
+        && validOptionalChoice(settings, 'skeuTone', ['light', 'dark'])
+        && validOptionalChoice(settings, 'colorMode', ['preset', 'custom', 'wallpaper'])
+        && validOptionalChoice(settings, 'accent', ['red', 'blue', 'purple', 'green', 'orange', 'pink'])
+        && validOptionalChoice(settings, 'fontStyle', ['default', 'rounded', 'handwritten', 'serif', 'squared'])
+        && validOptionalInteger(settings, 'glass', 0, 100)
+        && validOptionalInteger(settings, 'wallpaperOpacity', 0, 100)
+        && validOptionalString(settings, 'customColor', 7)
+        && (!('customColor' in settings) || settings.customColor.matches('^#([0-9a-fA-F]{3}|[0-9a-fA-F]{6})$'))
+        && (!('reminderDefaultsV2' in settings) || settings.reminderDefaultsV2 is bool)
+        && (!('homeCards' in settings) || validHomeCards(settings.homeCards))
+        && (!('glyphEnabled' in settings) || settings.glyphEnabled is bool)
+        && (!('glyphMotionEnabled' in settings) || settings.glyphMotionEnabled is bool)
+        && (!('homeWidgetsEnabled' in settings) || settings.homeWidgetsEnabled is bool)
+        && (!('homeWidgets' in settings) ||
+          (settings.homeWidgets is list
+            && settings.homeWidgets.size() <= 10
+            && settings.homeWidgets.hasOnly(['trend', 'activity', 'mix', 'target', 'streak', 'subjects', 'recent', 'safe', 'needs', 'goal'])))
+        && (!('glyph' in settings) || validGlyph(settings.glyph))
+        && settings.reminderEnabled is bool
+        && settings.reminderTime is string
+        && settings.reminderTime.size() == 5
+        && settings.reminderTime.matches('^([01][0-9]|2[0-3]):[0-5][0-9]$')
+        && settings.weeklyTimetable is list
+        && settings.weeklyTimetable.size() <= 200;
+    }
+
+    function validWorkspace() {
+      let data = request.resource.data;
+      return data.keys().hasAll(['schemaVersion', 'state', 'settings', 'updatedAt'])
+        && data.keys().hasOnly(['schemaVersion', 'state', 'settings', 'updatedAt'])
+        && data.schemaVersion is int
+        && data.schemaVersion == 1
+        && data.state is map
+        && data.state.keys().hasOnly(['subjects'])
+        && data.state.subjects is list
+        && data.state.subjects.size() <= 100
+        && validSettings(data.settings)
+        && data.updatedAt is timestamp
+        && data.updatedAt == request.time;
     }
 
     match /users/{uid}/sync/{documentId} {

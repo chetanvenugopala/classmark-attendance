@@ -312,7 +312,7 @@ That said, what I built goes well beyond a surface-level fork. The original was 
 
 The workflow runs on every push. You can also trigger it manually via **Run workflow**.
 
-> **Note on signing:** The APK is signed with the debug keystore at `keystore/debug.keystore` (alias `androiddebugkey`, password `android`). Every CI build uses the same key, so new APKs install cleanly over old ones. Replace it with your own release keystore before publishing anywhere.
+> **Note on signing:** Push builds produce debug APKs signed with the runner's generated debug key. Tag releases require a protected upload keystore supplied through GitHub Actions secrets and publish a signed release APK and Android App Bundle. See [Android APK builds](wiki/Android-APK-Builds.md). The formerly committed debug keystore was exposed; existing installs signed with it may not accept updates signed with a replacement key.
 
 > **Local data heads-up:** The app stores data in the WebView's local storage. Export a JSON backup before uninstalling — uninstalling always wipes app data.
 
@@ -415,7 +415,6 @@ firestore.rules             Per-user Firestore security rules
 overlay/                    Native Android sources copied into the Capacitor project
 scripts/patch_android.py    Injects widget, permissions, and icons after `cap add android`
 scripts/vendor_libs.js      Bundles browser libraries into `www/vendor`
-keystore/debug.keystore     Stable debug key (personal use only)
 .github/workflows/          CI that builds the debug APK on every push
 api/                        Vercel serverless functions (Gemini proxy)
 wiki/                       Versioned documentation for the complete repository

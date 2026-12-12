@@ -8,6 +8,7 @@ import {
   getAuth, onAuthStateChanged, createUserWithEmailAndPassword,
   signInWithEmailAndPassword, signInWithPopup, signInWithCredential, GoogleAuthProvider,
   signInWithPhoneNumber, RecaptchaVerifier, signOut, deleteUser,
+  EmailAuthProvider, PhoneAuthProvider, reauthenticateWithCredential, reauthenticateWithPopup,
 } from 'firebase/auth';
 import {
   getFirestore, doc, getDoc, setDoc, onSnapshot, serverTimestamp, deleteDoc,
@@ -179,6 +180,45 @@ function initAuthControls() {
   const platform = window.Capacitor?.getPlatform?.();
   const isNative = Boolean(window.Capacitor?.isNativePlatform?.() || platform === 'android' || platform === 'ios');
   const isAndroid = platform === 'android';
+  async function nativeGoogleCredential() {
+    await GoogleAuth.initialize({
+      clientId: '10955156934-1grht2e5b18us57d0gquj9titnfbcgu7.apps.googleusercontent.com',
+      scopes: ['profile', 'email'],
+      grantOfflineAccess: true,
+    });
+    const result = await GoogleAuth.signIn();
+    const idToken = result?.authentication?.idToken || result?.idToken;
+    if (!idToken) throw new Error('Google did not return an ID token.');
+    return GoogleAuthProvider.credential(idToken);
+  }
+  async function reauthenticateForDeletion(user) {
+    const providers = user.providerData.map(provider => provider.providerId);
+    if (providers.includes('password')) {
+      const password = window.prompt('Enter your password to confirm account deletion.');
+      if (!password) throw new Error('Account deletion canceled.');
+      if (!user.email) throw new Error('This account does not have an email address for password re-authentication.');
+      await reauthenticateWithCredential(user, EmailAuthProvider.credential(user.email, password));
+      return;
+    }
+    if (providers.includes('google.com')) {
+      if (isAndroid) await reauthenticateWithCredential(user, await nativeGoogleCredential());
+      else await reauthenticateWithPopup(user, new GoogleAuthProvider());
+      return;
+    }
+    if (providers.includes('phone') && user.phoneNumber) {
+      if (!recaptcha) recaptcha = new RecaptchaVerifier(auth, 'recaptcha-container', { size: 'normal' });
+      try {
+        const confirmation = await signInWithPhoneNumber(auth, user.phoneNumber, recaptcha);
+        const code = window.prompt('Enter the verification code sent to your phone.');
+        if (!code) throw new Error('Account deletion canceled.');
+        await reauthenticateWithCredential(user, PhoneAuthProvider.credential(confirmation.verificationId, code.trim()));
+      } finally {
+        resetRecaptcha();
+      }
+      return;
+    }
+    throw new Error('This sign-in method cannot be re-authenticated here. Sign in again before deleting your account.');
+  }
   if (isNative && !isAndroid && $('cloudGoogleBtn')) $('cloudGoogleBtn').style.display = 'none';
   $('cloudSignInBtn').onclick = () => runAuth(() => signInWithEmailAndPassword(auth, $('cloudEmail').value.trim(), $('cloudPassword').value));
   $('cloudCreateBtn').onclick = () => runAuth(() => createUserWithEmailAndPassword(auth, $('cloudEmail').value.trim(), $('cloudPassword').value));
@@ -191,15 +231,7 @@ function initAuthControls() {
   $('cloudPassword').addEventListener('keydown', submitAuthFromKeyboard);
   $('cloudGoogleBtn').onclick = () => runAuth(async () => {
     if (isAndroid) {
-      await GoogleAuth.initialize({
-        clientId: '10955156934-1grht2e5b18us57d0gquj9titnfbcgu7.apps.googleusercontent.com',
-        scopes: ['profile', 'email'],
-        grantOfflineAccess: true,
-      });
-      const result = await GoogleAuth.signIn();
-      const idToken = result?.authentication?.idToken || result?.idToken;
-      if (!idToken) throw new Error('Google did not return an ID token.');
-      return signInWithCredential(auth, GoogleAuthProvider.credential(idToken));
+      return signInWithCredential(auth, await nativeGoogleCredential());
     }
     return signInWithPopup(auth, new GoogleAuthProvider());
   });
@@ -235,8 +267,12 @@ function initAuthControls() {
     const confirmed = window.confirm('Delete your Classmark account and synced attendance data? This cannot be undone.');
     if (!confirmed) return;
     clearTimeout(saveTimer); saveTimer = null;
-    await deleteDoc(cloudRef(activeUser.uid));
-    await deleteUser(activeUser);
+    const user = activeUser;
+    await Core.deleteAccountData({
+      reauthenticate: () => reauthenticateForDeletion(user),
+      deleteWorkspace: () => deleteDoc(cloudRef(user.uid)),
+      deleteAccount: () => deleteUser(user),
+    });
     window.classmarkApp.notify('Your account and synced workspace were deleted.');
   });
 }
@@ -255,10 +291,8 @@ window.classmarkGetAppCheckToken = async () => {
 // Keep the startup screen visible briefly so the app opens with a consistent,
 // calm transition even when Firebase resolves immediately from cached auth.
 const startupSplash = new Promise(resolve => setTimeout(resolve, 2000));
-let authStateResolved = false;
 window.setClassmarkAuthGate?.('loading');
 const handleAuthState = async user => {
-  authStateResolved = true;
   stopWorkspaceListener?.();
   stopWorkspaceListener = null;
   activeUser = user;
@@ -272,6 +306,7 @@ const handleAuthState = async user => {
     if ($('cloudUserLabel')) $('cloudUserLabel').textContent = '';
     return;
   }
+  window.setClassmarkAuthGate?.('loading');
   if ($('cloudUserLabel')) $('cloudUserLabel').textContent = user.email || user.phoneNumber || user.displayName || 'Signed-in account';
   showStatus('Connecting…');
   try { await appCheckReady; await startWorkspaceSync(user); }
@@ -281,9 +316,7 @@ const handleAuthState = async user => {
   }
   startupSplash.then(() => window.setClassmarkAuthGate?.('signedIn'));
 };
-onAuthStateChanged(auth, handleAuthState);
-setTimeout(() => {
-  if (authStateResolved) return;
+const handleAuthTimeout = () => {
   console.error('[Classmark auth] Firebase authentication did not respond');
   showStatus('Offline · sign-in unavailable', false);
   startupSplash.then(() => {
@@ -291,7 +324,8 @@ setTimeout(() => {
     const error = $('authGateError');
     if (error) error.textContent = 'Could not reach Firebase. Check your connection, then try signing in again.';
   });
-}, 8000);
+};
+onAuthStateChanged(auth, Core.createAuthStateCallback(handleAuthState, handleAuthTimeout, 8000));
 
 window.addEventListener('online', () => {
   if (!activeUser) return;

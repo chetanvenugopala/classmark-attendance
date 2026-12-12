@@ -23,35 +23,38 @@ gradle, name_count = re.subn(r'(?m)^(\s*versionName\s+")[^"]*("\s*)$', rf"\g<1>{
 if code_count != 1 or name_count != 1:
     sys.exit("could not set Android versionCode and versionName in android/app/build.gradle")
 
-# 2) Use the same Android certificate that Firebase OAuth is configured for.
-if "storeFile file('../../keystore/debug.keystore')" not in gradle:
+# 2) Configure protected release signing only when CI provides its secrets.
+if "ANDROID_KEYSTORE_PATH" not in gradle:
     signing_config = """
     signingConfigs {
-        debug {
-            storeFile file('../../keystore/debug.keystore')
-            storePassword 'android'
-            keyAlias 'androiddebugkey'
-            keyPassword 'android'
+        release {
+            def releaseKeystorePath = System.getenv("ANDROID_KEYSTORE_PATH")
+            if (releaseKeystorePath) {
+                storeFile file(releaseKeystorePath)
+                storePassword System.getenv("ANDROID_KEYSTORE_PASSWORD")
+                keyAlias System.getenv("ANDROID_KEY_ALIAS")
+                keyPassword System.getenv("ANDROID_KEY_PASSWORD")
+            }
         }
     }
 """
     gradle, signing_count = re.subn(
-        r"(?m)^android[ \t]*\{[ \t]*$",
-        lambda match: match.group(0) + signing_config,
+        r"(?m)^([ \t]*buildTypes[ \t]*\{)[ \t]*$",
+        lambda match: signing_config + match.group(0),
         gradle,
         count=1,
     )
     if signing_count != 1:
-        sys.exit("could not set the stable Android debug signing key")
-if "signingConfig signingConfigs.debug" not in gradle:
-    gradle, build_types_count = re.subn(
-        r"(?m)^([ \t]*buildTypes[ \t]*\{)[ \t]*$",
-        r"\1\n        debug {\n            signingConfig signingConfigs.debug\n        }",
+        sys.exit("could not configure protected Android release signing")
+if "signingConfig signingConfigs.release" not in gradle:
+    gradle, release_count = re.subn(
+        r"(?m)^([ \t]*release[ \t]*\{)[ \t]*$",
+        r"\1\n            if (System.getenv('ANDROID_KEYSTORE_PATH')) signingConfig signingConfigs.release",
         gradle,
         count=1,
     )
-    if build_types_count != 1:
-        sys.exit("could not apply the stable signing key to Android debug builds")
+    if release_count != 1:
+        sys.exit("could not apply protected signing to Android release builds")
 with open(gradle_path, "w", encoding="utf8") as f:
     f.write(gradle)
 
