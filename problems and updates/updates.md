@@ -1,5 +1,9 @@
 # Classmark Updates
 
+## December 14, 2026 — Swipe directions
+
+- Corrected the swipe instructions: right marks present, left marks absent. Gesture behaviour is unchanged.
+
 ## December 5, 2026 — Timetable day picker
 
 - The timetable day field now uses the native mobile picker instead of an overlapping custom menu.
