@@ -1,5 +1,11 @@
 # Problems overcome and stability record
 
+## December 16, 2026 — Home screen fixes
+
+- The glyph animation rebuilt every home card each 650 ms.
+- The latest attendance widget showed Present if any class had ever been present.
+- The marking date stayed on the previous day after midnight.
+
 ## December 14, 2026 — Sign-out, key rotation and local server
 
 - Sign-out waited indefinitely for a cloud write while offline.

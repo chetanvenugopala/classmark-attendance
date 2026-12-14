@@ -3505,7 +3505,8 @@ function homeWidgetData(){
   const target=targets.length?Math.round(targets.reduce((a,b)=>a+b,0)/targets.length):75;
   const bars=Array.from({length:8},(_,i)=>{const d=new Date();d.setDate(d.getDate()-7+i);const k=dateKey(d);let p=0,t=0;state.subjects.forEach(s=>(s.records[k]||[]).forEach(v=>{t++;if(v==='present')p++;}));return t?Math.round(p/t*100):0;});
   let streak=0;for(let i=0;i<365;i++){const d=new Date();d.setDate(d.getDate()-i);const k=dateKey(d);let any=false,ok=false;state.subjects.forEach(s=>(s.records[k]||[]).forEach(v=>{any=true;if(v==='present')ok=true;}));if(ok)streak++;else if(any||i>0)break;}
-  return {present,absent,total,pct,target,bars,streak};
+  const latest=state.subjects.flatMap(s=>Object.entries(s.records)).sort(([a],[b])=>a.localeCompare(b)).at(-1)?.[1].at(-1);
+  return {present,absent,total,pct,target,bars,streak,latest};
 }
 function renderHomeWidgets(){
   const host=document.getElementById('homeWidgetsGrid'),settingsHost=document.getElementById('homeWidgetSettings');if(!host||!settingsHost)return;
@@ -3519,7 +3520,7 @@ function renderHomeWidgets(){
     target:['Target gap',`<div class="widget-value">${d.pct>=d.target?'+'+(d.pct-d.target):d.pct-d.target}%</div><div class="widget-sub">Compared with ${d.target}% target</div><div class="widget-meter"><i style="width:${Math.min(100,d.pct)}%"></i></div>`,''],
     streak:['Current streak',`<div class="widget-value">${d.streak} day${d.streak===1?'':'s'}</div><div class="widget-sub">Present attendance streak</div>`,''],
     subjects:['Subject snapshot',`<div class="widget-value">${state.subjects.length}</div><div class="widget-sub">Subjects being tracked</div>`,''],
-    recent:['Recent activity',`<div class="widget-value">${d.total?d.present?'Present':'Absent':'—'}</div><div class="widget-sub">Latest recorded attendance</div>`,''],
+    recent:['Recent activity',`<div class="widget-value">${d.latest==='present'?'Present':d.latest==='absent'?'Absent':'—'}</div><div class="widget-sub">Latest recorded attendance</div>`,''],
     safe:['Safe-to-skip insight',`<div class="widget-value">${d.pct>=d.target?'On track':'Watch'}</div><div class="widget-sub">Based on your current target</div>`,''],
     needs:['Need-to-attend insight',`<div class="widget-value">${d.pct<d.target?'Focus':'Stable'}</div><div class="widget-sub">Attendance action for today</div>`,''],
     goal:['Target progress',`<div class="widget-value">${d.pct}%</div><div class="widget-sub">${Math.max(0,d.target-d.pct)} points to target</div><div class="widget-meter"><i style="width:${Math.min(100,d.pct)}%"></i></div>`,'']
@@ -3605,7 +3606,7 @@ function bindHomeCardEditor(){
 }
 bindHomeCardEditor();
 // Animate only the Home preview; keep the editor/drawing surface still while it is being edited.
-setInterval(()=>{if(settings.glyph&&settings.glyphEnabled&&settings.glyphMotionEnabled){settings.glyphFrame=(settings.glyphFrame||0)+1;renderHomeCards();}},650);
+setInterval(()=>{if(document.hidden||!settings.glyph||!settings.glyphEnabled||!settings.glyphMotionEnabled)return;settings.glyphFrame=(settings.glyphFrame||0)+1;renderGlyphGrid('homeGlyphGrid');},650);
 
 function addMark(id, status){
   const s = state.subjects.find(x=>x.id===id); if(!s) return;
@@ -4553,6 +4554,17 @@ function renderAll(){
   renderHeatSelect(); renderHeatmap(); syncAccentDots(); updateSettingsSummaries();
   renderWeekRecap(); renderDayLog(); renderReorderList();
 }
+let knownToday=todayStr();
+function rollDay(){
+  const today=todayStr();
+  if(document.hidden||today===knownToday) return;
+  if(activeDate===knownToday) activeDate=today;
+  if(dayLogDate===knownToday) dayLogDate=today;
+  knownToday=today;
+  updateDateLine(); renderAll();
+}
+document.addEventListener('visibilitychange',rollDay);
+setInterval(rollDay,60000);
 applySettings();
 buildSubjectSwatchRow();
 renderAll();
