@@ -1,6 +1,11 @@
 {
   "buildCommand": "npm run vendor",
   "outputDirectory": "www",
+  "git": {
+    "deploymentEnabled": {
+      "main": false
+    }
+  },
   "headers": [
     {
       "source": "/(.*)",
