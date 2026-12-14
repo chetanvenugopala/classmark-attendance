@@ -1,5 +1,9 @@
 # Problems overcome and stability record
 
+## December 14, 2026 — Attendance guidance off-by-one
+
+- Floating point rounding made some "attend N more" and "can skip N" results wrong by one, for example 3 of 5 at an 80% target.
+
 ## December 14, 2026 — Swipe directions
 
 - Onboarding, README and the UI overview said swipe left marks present. The app marks present on a right swipe.

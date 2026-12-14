@@ -1,5 +1,9 @@
 # Classmark Updates
 
+## December 14, 2026 — Attendance guidance off-by-one
+
+- Attendance guidance now uses whole-number arithmetic, with a test over targets 1 to 99.
+
 ## December 14, 2026 — Swipe directions
 
 - Corrected the swipe instructions: right marks present, left marks absent. Gesture behaviour is unchanged.
