@@ -34,13 +34,13 @@
   function bunkInfo(subject) {
     const { present, total } = totals(subject);
     const target = Math.min(99, Math.max(1, Number(subject?.target) || 75));
-    const fraction = target / 100;
     if (total <= 0 || present < 0 || total < present) return { has: false };
-    if (present / total >= fraction) {
-      const n = Math.max(0, Math.floor(present / fraction - total));
+    const surplus = present * 100 - target * total;
+    if (surplus >= 0) {
+      const n = Math.floor(surplus / target);
       return { has: true, safe: true, n, msg: n === 0 ? 'no room to skip right now' : `can skip ${n} more` };
     }
-    const n = Math.max(1, Math.ceil((fraction * total - present) / (1 - fraction)));
+    const n = Math.ceil(-surplus / (100 - target));
     return { has: true, safe: false, n, msg: `attend ${n} more in a row` };
   }
   function cloudSettings(settings = {}) {

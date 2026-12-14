@@ -200,3 +200,11 @@ test('account deletion re-authenticates first and reports retryable partial comp
   await retry();
   assert.deepEqual(calls, ['reauth', 'workspace', 'account', 'reauth', 'workspace', 'account']);
 });
+
+test('guidance matches exact integer arithmetic for every target', () => {
+  for (let target = 1; target <= 99; target++) for (let total = 1; total <= 60; total++) for (let present = 0; present <= total; present++) {
+    const { n, safe } = Core.bunkInfo({ target, basePresent: present, baseTotal: total, records: {} });
+    if (safe) assert.ok(present * 100 >= target * (total + n) && present * 100 < target * (total + n + 1));
+    else assert.ok((present + n) * 100 >= target * (total + n) && (present + n - 1) * 100 < target * (total + n - 1));
+  }
+});
