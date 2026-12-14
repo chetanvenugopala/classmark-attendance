@@ -1,5 +1,9 @@
 # Problems overcome and stability record
 
+## December 14, 2026 — Swipe directions
+
+- Onboarding, README and the UI overview said swipe left marks present. The app marks present on a right swipe.
+
 ## December 5, 2026 — Mobile timetable day picker
 
 - Replaced the in-card custom weekday menu with the browser's native day picker for the timetable form, preventing the options from covering nearby settings content.
