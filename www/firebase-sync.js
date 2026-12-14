@@ -159,8 +159,14 @@ async function startWorkspaceSync(user) {
     const remoteSignature = signature(remote);
     if (remoteSignature === lastCloudSignature) return;
     lastCloudSignature = remoteSignature;
+    // A server acknowledgement can arrive after a local mark has already
+    // rendered, especially when the user swipes twice quickly. Replacing
+    // local state with that snapshot makes the mark appear to undo itself.
+    // Merge live snapshots just like the initial load so local marks are not
+    // discarded by a stale or parallel-device update.
+    const merged = mergeWorkspaces(localWorkspace(), remote);
     applyingRemote = true;
-    window.classmarkApp.replaceWorkspace(remote.state, cloudSettings(remote.settings));
+    window.classmarkApp.replaceWorkspace(merged.state, merged.settings);
     applyingRemote = false;
     showStatus('Synced');
   }, error => {
