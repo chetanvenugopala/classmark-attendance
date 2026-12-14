@@ -265,7 +265,7 @@ function initAuthControls() {
   });
   $('cloudSignOutBtn').onclick = () => runAuth(async () => {
     clearTimeout(saveTimer); saveTimer = null;
-    await writeWorkspace();
+    await Promise.race([writeWorkspace(), new Promise(resolve => setTimeout(resolve, 3000))]);
     await signOut(auth);
   });
   $('cloudDeleteBtn').onclick = () => runAuth(async () => {
