@@ -3,7 +3,8 @@
   "outputDirectory": "www",
   "git": {
     "deploymentEnabled": {
-      "main": false
+      "main": true,
+      "*": false
     }
   },
   "headers": [
