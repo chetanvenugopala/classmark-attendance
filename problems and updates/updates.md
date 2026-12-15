@@ -213,6 +213,12 @@ Times below are repository commit times converted to IST (Asia/Kolkata).
 - Firebase authorized domains and the Android package registration were verified in project attended-9480d.
 - Commit: 909f60d.
 
+## December 15, 2026 — Web Google sign-in fix
+
+- Corrected the active web Firebase app ID in `www/firebase-sync.js`.
+- Authorized `classmark--mauve.vercel.app` in Firebase Authentication for Google OAuth redirects.
+- Verified the live Google sign-in flow reaches the Google account chooser without `auth/unauthorized-domain`.
+
 ## November 20, 2026 — v1.0.7 stability release
 
 - Audited browser and Android class reminders, including permission requests, rescheduling, notification payloads, and tap actions.

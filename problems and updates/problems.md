@@ -151,6 +151,13 @@ The earlier floating-plus removal was a temporary intermediate state; the curren
 - Main is protected by a required code-owner approval; the candidate PR cannot be merged until that review is recorded.
 - Release assets and workflow runs must be rechecked at publication time; historical links in older notes are not evidence of current availability.
 
+## Web Google sign-in failure — 15 December 2026
+
+- Google sign-in on `classmark--mauve.vercel.app` initially failed with Firebase `auth/unauthorized-domain`.
+- The web Firebase configuration contained an outdated web app ID; it was updated to the active app ID `1:10955156934:web:9d36c43faa03b4405116c7`.
+- Added `classmark--mauve.vercel.app` to Firebase Authentication → Settings → Authorised domains.
+- Retested the live flow: the Google account chooser now opens without the unauthorized-domain error. The missing `APPCHECK_SITE_KEY` warning is separate from authentication.
+
 ## Current known limitation
 
 Native Google sign-in is intentionally hidden in the APK until a production signing certificate is used. Email/password and phone sign-in work in the APK. Google sign-in remains available on the web app.
