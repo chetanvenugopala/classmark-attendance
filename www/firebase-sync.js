@@ -20,7 +20,7 @@ const firebaseConfig = {
   projectId: 'attended-9480d',
   storageBucket: 'attended-9480d.firebasestorage.app',
   messagingSenderId: '10955156934',
-  appId: '1:10955156934:web:c76f4dbc10da21485116c7',
+  appId: '1:10955156934:web:9d36c43faa03b4405116c7',
   measurementId: 'G-KGCJPNLG92',
 };
 const Core = globalThis.ClassmarkCore;
