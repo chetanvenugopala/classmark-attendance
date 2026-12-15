@@ -110,7 +110,10 @@ const server = http.createServer(async (req, res) => {
   if (url.pathname === '/api/gemini/generate' && req.method === 'POST') return handleGenerate(req, res);
   if (url.pathname.startsWith('/api/')) return sendJson(res, 404, { error: 'API route not found.' });
 
-  let requested = decodeURIComponent(url.pathname === '/' ? '/index.html' : url.pathname);
+  let requested;
+  try { requested = decodeURIComponent(url.pathname === '/' ? '/index.html' : url.pathname); }
+  catch { requested = '\0'; }
+  if (requested.includes('\0')) { res.writeHead(400); return res.end('Bad request'); }
   const filename = path.resolve(WEB_ROOT, `.${requested}`);
   if (!filename.startsWith(`${WEB_ROOT}${path.sep}`) && filename !== path.join(WEB_ROOT, 'index.html')) {
     res.writeHead(403); return res.end('Forbidden');

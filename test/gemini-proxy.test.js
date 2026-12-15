@@ -173,3 +173,21 @@ test('returns useful provider client errors without retrying a valid non-retryab
     else process.env.GEMINI_API_KEY_2 = originalKey2;
   }
 });
+
+test('moves to the next key when Gemini reports an invalid key as a 400', async () => {
+  const originalFetch = global.fetch;
+  process.env.GEMINI_API_KEY_1 = 'bad-test-key';
+  process.env.GEMINI_API_KEY_2 = 'good-test-key';
+  let calls = 0;
+  global.fetch = async () => ++calls === 1
+    ? { ok: false, status: 400, json: async () => ({ error: { message: 'API key not valid.', details: [{ reason: 'API_KEY_INVALID' }] } }) }
+    : response();
+  try {
+    await generateGemini({ parts: [{ text: 'hello' }] }, 'invalid-key-user');
+    assert.equal(calls, 2);
+  } finally {
+    global.fetch = originalFetch;
+    delete process.env.GEMINI_API_KEY_1;
+    delete process.env.GEMINI_API_KEY_2;
+  }
+});

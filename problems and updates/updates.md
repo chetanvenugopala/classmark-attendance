@@ -1,5 +1,11 @@
 # Classmark Updates
 
+## December 14, 2026 — Sign-out, key rotation and local server
+
+- Sign-out now stops waiting for the cloud after 3 seconds.
+- Keys reported as API_KEY_INVALID are skipped.
+- The preview server answers malformed paths with 400.
+
 ## December 14, 2026 — Attendance guidance off-by-one
 
 - Attendance guidance now uses whole-number arithmetic, with a test over targets 1 to 99.

@@ -1,5 +1,11 @@
 # Problems overcome and stability record
 
+## December 14, 2026 — Sign-out, key rotation and local server
+
+- Sign-out waited indefinitely for a cloud write while offline.
+- An invalid Gemini key returned as HTTP 400 did not rotate to the next key.
+- A malformed URL crashed the local preview server.
+
 ## December 14, 2026 — Attendance guidance off-by-one
 
 - Floating point rounding made some "attend N more" and "can skip N" results wrong by one, for example 3 of 5 at an 80% target.
