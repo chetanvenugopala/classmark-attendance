@@ -1,5 +1,12 @@
 # Classmark Updates
 
+## December 16, 2026 — Home screen fixes
+
+- Only the glyph redraws on animation ticks.
+- The widget shows the most recent mark.
+- The marking date follows the current day.
+- Updated the Content-Security-Policy script hash for the edited inline script.
+
 ## December 14, 2026 — Sign-out, key rotation and local server
 
 - Sign-out now stops waiting for the cloud after 3 seconds.
