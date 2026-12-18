@@ -1,5 +1,10 @@
 # Problems overcome and stability record
 
+## December 17, 2026 — Export layout
+
+- Long subject lists ran past the bottom of the PDF page.
+- Merged cells in the Excel Insights sheet were on the wrong rows.
+
 ## December 16, 2026 — Home screen fixes
 
 - The glyph animation rebuilt every home card each 650 ms.

@@ -2991,18 +2991,20 @@ document.getElementById('exportPdfBtn').onclick = async ()=>{
     metric(14,'Overall',overall+'%',overall>=75?green:red);metric(60,'Present',present,green);metric(106,'Absent',absent,red);metric(152,'On target',onTarget+'/'+rows.length,blue);
     doc.setFillColor(248,249,252);doc.setDrawColor(226,231,239);doc.roundedRect(14,76,182,11,4,4,'FD');
     doc.setFont('helvetica','bold');doc.setFontSize(8);doc.setTextColor(...muted);doc.text('SUBJECT',18,83);doc.text('PRESENT',124,83);doc.text('ABSENT',145,83);doc.text('TOTAL',165,83);doc.text('PERCENT',181,83);
+    const nextPage=()=>{doc.addPage();header('Classmark attendance','Continued · '+todayStr());return 42;};
     let y=97;
     rows.forEach(item=>{
+      if(y>272) y=nextPage();
       doc.setDrawColor(232,236,243);doc.line(14,y+4,196,y+4);
       doc.setFont('helvetica','normal');doc.setFontSize(8.7);doc.setTextColor(...ink);doc.text(String(item.name).slice(0,37),18,y);
       doc.setTextColor(...muted);doc.text(String(item.present),126,y);doc.text(String(item.absent),147,y);doc.text(String(item.total),167,y);
       doc.setFont('helvetica','bold');doc.setTextColor(...(item.pct>=item.target?green:red));doc.text(item.pct+'%',181,y);y+=10;
     });
+    if(y>256) y=nextPage();
     doc.setFillColor(245,247,250);doc.roundedRect(14,y+6,182,23,4,4,'F');
     doc.setFont('helvetica','bold');doc.setFontSize(9);doc.setTextColor(...ink);doc.text('Quick insight',21,y+16);
     doc.setFont('helvetica','normal');doc.setFontSize(8.5);doc.setTextColor(...muted);
     doc.text(overall>=75?'Your overall attendance is currently on track.':'Your overall attendance needs attention.',21,y+22);
-    doc.setTextColor(...muted);doc.setFontSize(7);doc.text('Classmark · private attendance report',14,291);doc.text('Page 1 of 2',196,291,{align:'right'});
     doc.addPage();header('Classmark insights','Bar graph and attendance mix · '+todayStr());
     doc.setTextColor(...ink);doc.setFont('helvetica','bold');doc.setFontSize(11);doc.text('Present vs absent',14,42);
     pie(48,79,23);
@@ -3010,9 +3012,13 @@ document.getElementById('exportPdfBtn').onclick = async ()=>{
     doc.setFillColor(...red);doc.circle(86,83,2,'F');doc.setTextColor(...muted);doc.text('Absent  '+absent,93,85);
     doc.setTextColor(...ink);doc.setFont('helvetica','bold');doc.text('Subject percentages',14,120);
     let byPct=rows.slice().sort((a,b)=>a.pct-b.pct), by=132;
-    byPct.forEach(item=>{bar(item,by);by+=11;});
+    byPct.forEach(item=>{if(by>272) by=nextPage();bar(item,by);by+=11;});
     doc.setTextColor(...muted);doc.setFont('helvetica','normal');doc.setFontSize(8);doc.text('Green meets the subject target · red is below target.',14,by+8);
-    doc.text('Classmark · private attendance report',14,291);doc.text('Page 2 of 2',196,291,{align:'right'});
+    const pages=doc.getNumberOfPages();
+    for(let page=1;page<=pages;page++){
+      doc.setPage(page);doc.setFont('helvetica','normal');doc.setFontSize(7);doc.setTextColor(...muted);
+      doc.text('Classmark · private attendance report',14,291);doc.text(`Page ${page} of ${pages}`,196,291,{align:'right'});
+    }
     await saveFile('attend-report-'+todayStr()+'.pdf',doc.output('blob'),'application/pdf');
     if(!isNativeApp()) showToast('PDF downloaded');
   }catch(err){alert('Could not generate PDF: '+(err&&err.message?err.message:err));}
@@ -3033,7 +3039,7 @@ document.getElementById('exportXlsxBtn').onclick = async ()=>{
     const timetableRows=(settings.weeklyTimetable||[]).map(x=>({Day:['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'][Number(x.day)]||'',Subject:x.subject,Time:x.time||''}));
     const wb=XLSX.utils.book_new();
     const overview=XLSX.utils.json_to_sheet(subjects);overview['!cols']=[{wch:16},{wch:34},{wch:10},{wch:10},{wch:10},{wch:13},{wch:11},{wch:18}];overview['!autofilter']={ref:'A1:H'+Math.max(1,subjects.length+1)};overview['!freeze']={xSplit:0,ySplit:1};
-    const insights=XLSX.utils.aoa_to_sheet(insightRows);insights['!merges']=[{s:{r:0,c:0},e:{r:0,c:6}},{s:{r:7,c:0},e:{r:7,c:6}},{s:{r:8+subjects.length+2,c:0},e:{r:8+subjects.length+2,c:4}},{s:{r:12+subjects.length,c:0},e:{r:12+subjects.length,c:4}}];insights['!cols']=[{wch:36},{wch:13},{wch:13},{wch:16},{wch:12},{wch:20},{wch:34},{wch:14}];insights['!freeze']={xSplit:0,ySplit:2};
+    const insights=XLSX.utils.aoa_to_sheet(insightRows);insights['!merges']=[{s:{r:0,c:0},e:{r:0,c:6}},{s:{r:8,c:0},e:{r:8,c:6}},{s:{r:11+subjects.length,c:0},e:{r:11+subjects.length,c:4}},{s:{r:16+subjects.length,c:0},e:{r:16+subjects.length,c:4}}];insights['!cols']=[{wch:36},{wch:13},{wch:13},{wch:16},{wch:12},{wch:20},{wch:34},{wch:14}];insights['!freeze']={xSplit:0,ySplit:2};
     const daily=XLSX.utils.json_to_sheet(logRows);daily['!cols']=[{wch:14},{wch:16},{wch:34},{wch:10},{wch:14}];daily['!autofilter']={ref:'A1:E'+Math.max(1,logRows.length+1)};
     const timetable=XLSX.utils.json_to_sheet(timetableRows);timetable['!cols']=[{wch:14},{wch:34},{wch:14}];
     XLSX.utils.book_append_sheet(wb,overview,'Overview');XLSX.utils.book_append_sheet(wb,insights,'Insights');XLSX.utils.book_append_sheet(wb,daily,'Daily Log');XLSX.utils.book_append_sheet(wb,timetable,'Weekly Timetable');

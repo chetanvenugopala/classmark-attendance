@@ -1,5 +1,11 @@
 # Classmark Updates
 
+## December 17, 2026 — Export layout
+
+- The PDF export adds pages as needed.
+- The Insights sheet merges the intended title rows.
+- Updated the Content-Security-Policy script hash for the edited inline script.
+
 ## December 16, 2026 — Home screen fixes
 
 - Only the glyph redraws on animation ticks.
