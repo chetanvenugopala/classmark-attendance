@@ -112,7 +112,9 @@ service cloud.firestore {
         && data.schemaVersion is int
         && data.schemaVersion == 1
         && data.state is map
-        && data.state.keys().hasOnly(['subjects'])
+        && data.state.keys().hasOnly(['subjects', 'clearedAt'])
+        && (!('clearedAt' in data.state) ||
+          (data.state.clearedAt is int && data.state.clearedAt > 0 && data.state.clearedAt <= 9007199254740991))
         && data.state.subjects is list
         && data.state.subjects.size() <= 100
         && validSettings(data.settings)

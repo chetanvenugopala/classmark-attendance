@@ -2511,7 +2511,11 @@ function normalizeState(raw){
     while(seen.has(s.id)) s.id = 's' + Date.now() + '_' + i + '_' + seen.size;
     seen.add(s.id);
   });
-  return { subjects };
+  const result = { subjects };
+  // Keep the reset timestamp so cloud sync cannot merge older, deleted data back.
+  const clearedAt = raw && Number(raw.clearedAt);
+  if(Number.isFinite(clearedAt) && clearedAt > 0) result.clearedAt = clearedAt;
+  return result;
 }
 function dateKey(d){ const p=n=>String(n).padStart(2,'0'); return d.getFullYear()+'-'+p(d.getMonth()+1)+'-'+p(d.getDate()); }
 function todayStr(){ return dateKey(new Date()); }
@@ -3082,7 +3086,10 @@ document.getElementById('rollbackImportBtn').onclick=()=>{
 };
 document.getElementById('resetBtn').onclick = ()=>{
   showConfirm('Reset everything?', "Delete all subjects and attendance data? This can't be undone unless you exported a backup.", ()=>{
-    state = { subjects: [] }; save(); renderAll();
+    clearImportRollback();
+    if(typeof activeDate !== 'undefined') activeDate = todayStr();
+    state = { subjects: [], clearedAt: Date.now() }; save(); renderAll();
+    if(window.renderClassTimetable) window.renderClassTimetable();
     showToast('All data cleared');
   });
 };

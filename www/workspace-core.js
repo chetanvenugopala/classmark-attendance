@@ -136,9 +136,17 @@
     });
     return result;
   }
+  function clearStamp(state) {
+    const value = Number(state?.clearedAt);
+    return Number.isFinite(value) && value > 0 ? value : 0;
+  }
   function mergeWorkspaces(local, remote) {
-    const localSubjects = Array.isArray(local?.state?.subjects) ? local.state.subjects : [];
-    const remoteSubjects = Array.isArray(remote?.state?.subjects) ? remote.state.subjects : [];
+    const localCleared = clearStamp(local?.state), remoteCleared = clearStamp(remote?.state);
+    // "Reset all data" drops every subject. A union merge would put stale copies
+    // from the cloud (or another device) straight back, so the side with the
+    // newest reset wins and the other side's older subjects are discarded.
+    const localSubjects = localCleared >= remoteCleared && Array.isArray(local?.state?.subjects) ? local.state.subjects : [];
+    const remoteSubjects = remoteCleared >= localCleared && Array.isArray(remote?.state?.subjects) ? remote.state.subjects : [];
     const byKey = new Map();
     [...remoteSubjects, ...localSubjects].forEach(subject => {
       if (!subject || typeof subject.name !== 'string') return;
@@ -164,7 +172,8 @@
       if (seen.has(key)) return false;
       seen.add(key); return true;
     }).slice(0, 200);
-    return { state: { subjects: [...byKey.values()].slice(0, 100) }, settings };
+    const clearedAt = Math.max(localCleared, remoteCleared);
+    return { state: { subjects: [...byKey.values()].slice(0, 100), ...(clearedAt ? { clearedAt } : {}) }, settings };
   }
   function parseAttendance(text) {
     const lines = String(text || '').replace(/\r/g, '').split('\n').map(x => x.trim()).filter(Boolean);
