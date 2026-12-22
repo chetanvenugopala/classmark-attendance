@@ -1,5 +1,11 @@
 # Classmark Updates
 
+## December 22, 2026 — Reset removes cloud data
+
+- Reset all data now writes the empty workspace to the cloud at once instead of waiting for the sync delay.
+- A newer reset wins the merge, so an older device cannot put the deleted subjects back.
+- Updated the Content-Security-Policy script hash for the edited inline script.
+
 ## December 17, 2026 — Export layout
 
 - The PDF export adds pages as needed.

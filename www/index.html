@@ -3090,6 +3090,10 @@ document.getElementById('resetBtn').onclick = ()=>{
     if(typeof activeDate !== 'undefined') activeDate = todayStr();
     state = { subjects: [], clearedAt: Date.now() }; save(); renderAll();
     if(window.renderClassTimetable) window.renderClassTimetable();
+    // Remove the subjects from the cloud right away, not only from this device.
+    if(window.classmarkCloudSync && typeof window.classmarkCloudSync.clear === 'function'){
+      Promise.resolve(window.classmarkCloudSync.clear()).catch(()=>{});
+    }
     showToast('All data cleared');
   });
 };

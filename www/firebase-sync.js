@@ -130,6 +130,18 @@ function scheduleWrite() {
   saveTimer = setTimeout(writeWorkspace, 650);
 }
 
+// "Reset all data" must remove the subjects from the cloud document too, not
+// only from this device. The reset writes at once instead of waiting for the
+// debounce, so a reload or another device cannot read the old subjects first.
+async function clearCloudWorkspace() {
+  if (!activeUser) return false;
+  clearTimeout(saveTimer);
+  saveTimer = null;
+  lastCloudSignature = '';
+  await writeWorkspace();
+  return true;
+}
+
 async function startWorkspaceSync(user) {
   const ref = cloudRef(user.uid);
   showStatus('Loading cloud data…');
@@ -284,7 +296,7 @@ function initAuthControls() {
 }
 
 initAuthControls();
-window.classmarkCloudSync = { schedule: scheduleWrite };
+window.classmarkCloudSync = { schedule: scheduleWrite, clear: clearCloudWorkspace };
 window.classmarkGetIdToken = async () => {
   if (!activeUser) throw new Error('Sign in to use Gemini features.');
   return activeUser.getIdToken();

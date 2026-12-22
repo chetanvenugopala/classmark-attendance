@@ -1,5 +1,10 @@
 # Problems overcome and stability record
 
+## December 22, 2026 — Reset removes cloud data
+
+- Reset all data cleared only this device, so the synced subjects came back on sign-in or on another device.
+- A merge put older cloud subjects back after a reset because it united both lists without a reset time.
+
 ## December 17, 2026 — Export layout
 
 - Long subject lists ran past the bottom of the PDF page.

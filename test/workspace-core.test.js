@@ -35,6 +35,25 @@ test('cloud merge unions marks and subjects, keeps cloud conflicts, and deduplic
   assert.equal(merged.settings.weeklyTimetable[0].subject, 'Math');
 });
 
+test('reset all data drops the cloud subjects and the newer reset wins the merge', () => {
+  const cloud = { state: { subjects: [{ name: 'Math', code: 'M1', records: { d1: ['present'] } }, { name: 'Physics', records: {} }] }, settings: {} };
+  const device = { state: { subjects: [], clearedAt: 1000 }, settings: {} };
+  const merged = Core.mergeWorkspaces(device, cloud);
+  assert.deepEqual(merged.state, { subjects: [], clearedAt: 1000 });
+
+  // An older device still holding the deleted subjects must not bring them back.
+  const stale = Core.mergeWorkspaces(cloud, { state: { subjects: [], clearedAt: 1000 }, settings: {} });
+  assert.deepEqual(stale.state, { subjects: [], clearedAt: 1000 });
+
+  // Subjects added after the reset still merge normally.
+  const later = Core.mergeWorkspaces(
+    { state: { subjects: [{ name: 'Math', records: {} }], clearedAt: 1000 }, settings: {} },
+    { state: { subjects: [{ name: 'Chemistry', records: {} }], clearedAt: 1000 }, settings: {} },
+  );
+  assert.deepEqual(later.state.subjects.map(subject => subject.name).sort(), ['Chemistry', 'Math']);
+  assert.equal(later.state.clearedAt, 1000);
+});
+
 test('local attendance import reads tabular counts, derives absent count, and rejects invalid rows', () => {
   const rows = Core.parseAttendance('Course Code\tCourse Name\tPresent Count\tTotal Count\nCS101\tAlgorithms\t8\t10\nCS102 (P)\tNetworks\t0\t0');
   assert.deepEqual(rows, [{ name: 'Algorithms', code: 'CS101', present: 8, absent: 2, total: 10, appName: null }]);
