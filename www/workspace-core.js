@@ -12,6 +12,7 @@
     'bat', 'heartbeat', 'bounce', 'rain', 'spinner', 'ripple', 'dna', 'clockHands', 'text', 'custom',
   ];
   const glyphColors = ['accent', '#7aa2ff', '#ba78ff', '#6edc96', '#ff9f5a', '#ff78aa', '#ff6e6e', '#5ad1d1'];
+  const glyphPresetSet = new Set(glyphPresets), glyphColorSet = new Set(glyphColors), homeWidgetIdSet = new Set(homeWidgetIds);
   const settingChoices = {
     ui: ['skeu', 'glass', 'matte', 'normal'],
     skeuTone: ['light', 'dark'],
@@ -19,12 +20,27 @@
     accent: ['red', 'blue', 'purple', 'green', 'orange', 'pink'],
     fontStyle: ['default', 'rounded', 'handwritten', 'serif', 'squared'],
   };
+  const settingChoiceSets = Object.fromEntries(Object.entries(settingChoices).map(([key, choices]) => [key, new Set(choices)]));
 
   function totals(subject) {
-    const values = Object.values(subject?.records || {}).flat();
+    let present = 0, total = 0;
+    const records = subject?.records;
+    if (records) {
+      const dates = Object.keys(records);
+      for (let i = 0; i < dates.length; i++) {
+        const marks = records[dates[i]];
+        if (!Array.isArray(marks)) {
+          total++;
+          if (marks === 'present') present++;
+          continue;
+        }
+        total += marks.length;
+        for (let j = 0; j < marks.length; j++) if (marks[j] === 'present') present++;
+      }
+    }
     return {
-      present: values.filter(value => value === 'present').length + (subject?.basePresent || 0),
-      total: values.length + (subject?.baseTotal || 0),
+      present: present + (subject?.basePresent || 0),
+      total: total + (subject?.baseTotal || 0),
     };
   }
   function calcPct(subject) {
@@ -49,7 +65,7 @@
       if (!Object.prototype.hasOwnProperty.call(settings, key)) return;
       const value = settings[key];
       if (settingChoices[key]) {
-        result[key] = settingChoices[key].includes(value) ? value : settingChoices[key][0];
+        result[key] = settingChoiceSets[key].has(value) ? value : settingChoices[key][0];
       } else if (key === 'glass' || key === 'wallpaperOpacity') {
         const number = Number(value);
         result[key] = Number.isFinite(number) ? Math.min(100, Math.max(0, Math.round(number))) : (key === 'glass' ? 55 : 100);
@@ -64,7 +80,7 @@
       } else if (key === 'glyphEnabled' || key === 'glyphMotionEnabled' || key === 'homeWidgetsEnabled') {
         result[key] = value !== false;
       } else if (key === 'homeWidgets') {
-        result[key] = Array.isArray(value) ? [...new Set(value.filter(id => homeWidgetIds.includes(id)))].slice(0, 10) : [];
+        result[key] = Array.isArray(value) ? [...new Set(value.filter(id => homeWidgetIdSet.has(id)))].slice(0, 10) : [];
       } else if (key === 'homeCards') {
         const source = value && typeof value === 'object' && !Array.isArray(value) ? value : {};
         result[key] = Object.fromEntries(Object.entries(homeCards).map(([id, label]) => {
@@ -80,8 +96,8 @@
           ? [...new Set(glyph.customPattern.filter(index => Number.isInteger(index) && index >= 0 && index < 200))].slice(0, 200)
           : [];
         result[key] = {
-          preset: glyphPresets.includes(glyph.preset) ? glyph.preset : 'streak',
-          color: glyphColors.includes(glyph.color) ? glyph.color : 'accent',
+          preset: glyphPresetSet.has(glyph.preset) ? glyph.preset : 'streak',
+          color: glyphColorSet.has(glyph.color) ? glyph.color : 'accent',
           customPattern: pattern,
           text: typeof glyph.text === 'string' ? glyph.text.slice(0, 60) : 'AB',
           textStyle: ['block', 'dot', 'outline'].includes(glyph.textStyle) ? glyph.textStyle : 'block',
@@ -147,17 +163,22 @@
     // newest reset wins and the other side's older subjects are discarded.
     const localSubjects = localCleared >= remoteCleared && Array.isArray(local?.state?.subjects) ? local.state.subjects : [];
     const remoteSubjects = remoteCleared >= localCleared && Array.isArray(remote?.state?.subjects) ? remote.state.subjects : [];
+    const remoteByKey = new Map();
+    for (const subject of remoteSubjects) {
+      const key = subjectKey(subject);
+      if (!remoteByKey.has(key)) remoteByKey.set(key, subject);
+    }
     const byKey = new Map();
-    [...remoteSubjects, ...localSubjects].forEach(subject => {
-      if (!subject || typeof subject.name !== 'string') return;
+    for (const subject of [...remoteSubjects, ...localSubjects]) {
+      if (!subject || typeof subject.name !== 'string') continue;
       const key = subjectKey(subject), previous = byKey.get(key);
-      if (!previous) { byKey.set(key, clone(subject)); return; }
-      const first = clone(previous), remoteSubject = remoteSubjects.find(x => subjectKey(x) === key) || first;
+      if (!previous) { byKey.set(key, clone(subject)); continue; }
+      const first = clone(previous), remoteSubject = remoteByKey.get(key) || first;
       const useSecondBaseline = Number(subject.baseTotal || 0) > Number(first.baseTotal || 0);
       byKey.set(key, { ...first, ...remoteSubject, records: mergeRecords(first.records, subject.records),
         basePresent: useSecondBaseline ? Number(subject.basePresent || 0) : Number(first.basePresent || 0),
         baseTotal: useSecondBaseline ? Number(subject.baseTotal || 0) : Number(first.baseTotal || 0) });
-    });
+    }
     const remoteSettings = remote?.settings || {};
     const cloudPrefs = cloudSettings(remoteSettings), localPrefs = cloudSettings(local?.settings || {});
     const settings = { ...localPrefs, ...cloudPrefs };

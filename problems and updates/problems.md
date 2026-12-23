@@ -1,5 +1,11 @@
 # Problems overcome and stability record
 
+## December 23, 2026 — Internal core optimizations
+
+- Attendance totals copied every dated mark into two temporary arrays on each call.
+- Cloud workspace merging searched the remote subject list again for every subject.
+- Allowlist checks for settings, widgets, and glyph values scanned arrays instead of using sets.
+
 ## December 22, 2026 — Reset removes cloud data
 
 - Reset all data cleared only this device, so the synced subjects came back on sign-in or on another device.

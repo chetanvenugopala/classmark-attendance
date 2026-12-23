@@ -1,5 +1,12 @@
 # Classmark Updates
 
+## December 23, 2026 — Internal core optimizations
+
+- Attendance totals now count dated marks in one pass with no temporary arrays.
+- Cloud workspace merging now indexes remote subjects by key before merging.
+- Settings, widget, and glyph allowlist checks now use pre-built sets.
+- No UI or behaviour changes.
+
 ## December 22, 2026 — Reset removes cloud data
 
 - Reset all data now writes the empty workspace to the cloud at once instead of waiting for the sync delay.
