@@ -1,5 +1,13 @@
 # Problems overcome and stability record
 
+## December 24, 2026 — Internal sync and server optimizations
+
+- Sync status updates looked up the same page elements on every call.
+- Cloud writes normalized the settings twice to compare with the last synced copy.
+- The local server rebuilt fixed path and host values on every request.
+- App Check and Firebase token checks parsed the same public keys on each request.
+- The Gemini proxy rebuilt the allowed model list on every request.
+
 ## December 23, 2026 — Internal core optimizations
 
 - Attendance totals copied every dated mark into two temporary arrays on each call.

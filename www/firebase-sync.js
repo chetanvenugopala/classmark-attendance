@@ -59,7 +59,15 @@ const auth = getAuth(app);
 // The Enterprise database is named. Realtime listeners let signed-in devices
 // see changes without polling.
 const db = getFirestore(app, 'classmark-data');
-const $ = (id) => document.getElementById(id);
+const domCache = new Map();
+const $ = (id) => {
+  let node = domCache.get(id);
+  if (node === undefined) {
+    node = document.getElementById(id) || null;
+    if (node) domCache.set(id, node);
+  }
+  return node;
+};
 let activeUser = null;
 let stopWorkspaceListener = null;
 let pendingPhoneConfirmation = null;
@@ -69,10 +77,12 @@ let saveTimer = null;
 let applyingRemote = false;
 
 function showStatus(message, signedIn = !!activeUser) {
-  if ($('cloudSyncState')) $('cloudSyncState').textContent = message;
-  if ($('cloudAuthDot')) $('cloudAuthDot').classList.toggle('on', signedIn);
-  if ($('cloudSignedOut')) $('cloudSignedOut').style.display = signedIn ? 'none' : 'block';
-  if ($('cloudSignedIn')) $('cloudSignedIn').style.display = signedIn ? 'block' : 'none';
+  const state = $('cloudSyncState'), dot = $('cloudAuthDot');
+  const signedOut = $('cloudSignedOut'), signedInEl = $('cloudSignedIn');
+  if (state) state.textContent = message;
+  if (dot) dot.classList.toggle('on', signedIn);
+  if (signedOut) signedOut.style.display = signedIn ? 'none' : 'block';
+  if (signedInEl) signedInEl.style.display = signedIn ? 'block' : 'none';
 }
 
 function errorText(error) {
@@ -105,7 +115,8 @@ async function writeWorkspace() {
   if (!activeUser || applyingRemote) return;
   const workspace = localWorkspace();
   const payload = { state: workspace.state, settings: cloudSettings(workspace.settings) };
-  const nextSignature = signature(payload);
+  // payload.settings is already normalized by cloudSettings, so build the signature directly.
+  const nextSignature = JSON.stringify(payload);
   if (nextSignature === lastCloudSignature) return;
   lastCloudSignature = nextSignature;
   showStatus('Syncing…');

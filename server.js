@@ -8,6 +8,9 @@ const PORT = Number(process.env.PORT || 8000);
 const DEFAULT_MODEL = 'gemini-3.5-flash-lite';
 const MAX_BODY = 8 * 1024 * 1024;
 const CSP_POLICY = require('./scripts/csp-policy.json');
+const ALLOWED_HOSTS = new Set(['localhost', '127.0.0.1', '::1']);
+const WEB_ROOT_PREFIX = `${WEB_ROOT}${path.sep}`;
+const INDEX_FILE = path.join(WEB_ROOT, 'index.html');
 
 function loadEnvFile() {
   const filename = path.join(ROOT, '.env');
@@ -100,7 +103,7 @@ async function handleGenerate(req, res) {
 
 const server = http.createServer(async (req, res) => {
   const host = (req.headers.host || '').split(':')[0].toLowerCase();
-  if (!['localhost', '127.0.0.1', '::1'].includes(host)) return sendJson(res, 403, { error: 'This development server only accepts local requests.' });
+  if (!ALLOWED_HOSTS.has(host)) return sendJson(res, 403, { error: 'This development server only accepts local requests.' });
 
   const url = new URL(req.url, 'http://localhost');
   if (url.pathname === '/api/gemini/status' && req.method === 'GET') {
@@ -115,7 +118,7 @@ const server = http.createServer(async (req, res) => {
   catch { requested = '\0'; }
   if (requested.includes('\0')) { res.writeHead(400); return res.end('Bad request'); }
   const filename = path.resolve(WEB_ROOT, `.${requested}`);
-  if (!filename.startsWith(`${WEB_ROOT}${path.sep}`) && filename !== path.join(WEB_ROOT, 'index.html')) {
+  if (!filename.startsWith(WEB_ROOT_PREFIX) && filename !== INDEX_FILE) {
     res.writeHead(403); return res.end('Forbidden');
   }
   fs.stat(filename, (err, stat) => {

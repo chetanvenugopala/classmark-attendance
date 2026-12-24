@@ -1,5 +1,14 @@
 # Classmark Updates
 
+## December 24, 2026 — Internal sync and server optimizations
+
+- Sync status updates now reuse cached page element lookups.
+- Cloud writes now build the change signature from the already normalized payload.
+- The local server now keeps its fixed host, root, and index values once at startup.
+- App Check and Firebase token verification now cache parsed public keys until the key set refreshes.
+- The Gemini proxy now caches the allowed model list until its settings change.
+- No UI or behaviour changes.
+
 ## December 23, 2026 — Internal core optimizations
 
 - Attendance totals now count dated marks in one pass with no temporary arrays.
