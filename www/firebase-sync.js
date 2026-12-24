@@ -176,7 +176,7 @@ async function startWorkspaceSync(user) {
   }
   stopWorkspaceListener?.();
   stopWorkspaceListener = onSnapshot(ref, snapshot => {
-    if (!snapshot.exists() || snapshot.metadata.hasPendingWrites || saveTimer) return;
+    if (!snapshot.exists() || snapshot.metadata.hasPendingWrites) return;
     const data = snapshot.data();
     const remote = { state: data.state || { subjects: [] }, settings: data.settings || {} };
     const remoteSignature = signature(remote);
@@ -186,7 +186,9 @@ async function startWorkspaceSync(user) {
     // rendered, especially when the user swipes twice quickly. Replacing
     // local state with that snapshot makes the mark appear to undo itself.
     // Merge live snapshots just like the initial load so local marks are not
-    // discarded by a stale or parallel-device update.
+    // discarded by a stale or parallel-device update. A pending local save is
+    // not a reason to skip: the merge keeps local marks, and the pending write
+    // saves the merged result.
     const merged = mergeWorkspaces(localWorkspace(), remote);
     applyingRemote = true;
     window.classmarkApp.replaceWorkspace(merged.state, merged.settings);

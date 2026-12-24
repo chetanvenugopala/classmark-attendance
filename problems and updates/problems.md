@@ -1,5 +1,14 @@
 # Problems overcome and stability record
 
+## December 24, 2026 — Cloud changes during a local save
+
+- A change from another device that arrived while a local save was waiting (650 ms) was ignored. It could show up late, or not until the next sync.
+
+## December 24, 2026 — Bundled sync file was stale
+
+- The browser runs `www/vendor/firebase-sync.js`, not `www/firebase-sync.js`. The bundle was built before the cloud reset fix, so reset cleared only this device.
+- Nothing failed the build when a bundle was older than its source, so the stale file passed every check.
+
 ## December 24, 2026 — Internal sync and server optimizations
 
 - Sync status updates looked up the same page elements on every call.

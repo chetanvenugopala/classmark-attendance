@@ -1,5 +1,15 @@
 # Classmark Updates
 
+## December 24, 2026 — Cloud changes during a local save
+
+- The cloud listener no longer skips a remote change that arrives while a local save is waiting. It merges the change, and the waiting save stores the merged result.
+
+## December 24, 2026 — Bundled sync file was stale
+
+- The page loaded an older bundled copy of the sync file, so "Reset all data" never reached the new cloud clear step.
+- Rebuilt `www/vendor/firebase-sync.js` from its source.
+- The project checkup now fails when a bundled file is older than its source file.
+
 ## December 24, 2026 — Internal sync and server optimizations
 
 - Sync status updates now reuse cached page element lookups.

@@ -60,6 +60,20 @@ for (const relative of jsFiles) {
   if (result.status !== 0) failures.push(`JavaScript syntax error in ${relative}`);
 }
 
+// The page loads the bundled copy in www/vendor, so an edit to a bundled source
+// file must be bundled again. Otherwise the app keeps the old code.
+const bundles = [
+  ['www/firebase-sync.js', 'www/vendor/firebase-sync.js'],
+];
+for (const [source, bundle] of bundles) {
+  const sourceFile = path.join(root, source), bundleFile = path.join(root, bundle);
+  if (!fs.existsSync(sourceFile) || !fs.existsSync(bundleFile)) continue;
+  if (!fs.existsSync(path.join(root, 'node_modules'))) continue;
+  if (fs.statSync(bundleFile).mtimeMs + 1000 < fs.statSync(sourceFile).mtimeMs) {
+    failures.push(`Stale bundle: ${bundle} is older than ${source}. Run "npm run vendor".`);
+  }
+}
+
 const cspCheck = spawnSync(process.execPath, [path.join(root, 'scripts/check-csp.mjs')], { encoding: 'utf8' });
 if (cspCheck.status !== 0) failures.push(`CSP policy validation failed${cspCheck.stderr ? `: ${cspCheck.stderr.trim()}` : ''}`);
 else if (cspCheck.stdout.trim()) console.log(cspCheck.stdout.trim());
