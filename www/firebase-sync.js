@@ -110,14 +110,16 @@ function resetRecaptcha() {
   recaptcha = null;
 }
 
+// Returns true only when the cloud write finished. Callers that must know the
+// cloud copy changed ("Reset all data") use this result.
 async function writeWorkspace() {
   saveTimer = null;
-  if (!activeUser || applyingRemote) return;
+  if (!activeUser || applyingRemote) return false;
   const workspace = localWorkspace();
   const payload = { state: workspace.state, settings: cloudSettings(workspace.settings) };
   // payload.settings is already normalized by cloudSettings, so build the signature directly.
   const nextSignature = JSON.stringify(payload);
-  if (nextSignature === lastCloudSignature) return;
+  if (nextSignature === lastCloudSignature) return true;
   lastCloudSignature = nextSignature;
   showStatus('Syncing…');
   try {
@@ -128,10 +130,12 @@ async function writeWorkspace() {
       updatedAt: serverTimestamp(),
     });
     showStatus('Synced');
+    return true;
   } catch (error) {
     console.error('[Classmark cloud sync]', error);
     lastCloudSignature = '';
     showStatus('Sync paused · data stays on this device');
+    return false;
   }
 }
 
@@ -144,13 +148,18 @@ function scheduleWrite() {
 // "Reset all data" must remove the subjects from the cloud document too, not
 // only from this device. The reset writes at once instead of waiting for the
 // debounce, so a reload or another device cannot read the old subjects first.
+// When the write fails the subjects stay in the cloud, so say that out loud
+// instead of letting the "All data cleared" toast imply a full reset.
 async function clearCloudWorkspace() {
   if (!activeUser) return false;
   clearTimeout(saveTimer);
   saveTimer = null;
   lastCloudSignature = '';
-  await writeWorkspace();
-  return true;
+  const written = await writeWorkspace();
+  if (!written) {
+    window.classmarkApp.notify('Cleared on this device, but the cloud copy was not updated. Check your connection and press Reset again.');
+  }
+  return written;
 }
 
 async function startWorkspaceSync(user) {
@@ -167,9 +176,14 @@ async function startWorkspaceSync(user) {
     const remote = { state: cloud.state || { subjects: [] }, settings: cloud.settings || {} };
     const merged = mergeWorkspaces(current, remote);
     lastCloudSignature = signature(remote);
+    // Always clear the guard: if it stayed true, every later save would return
+    // early and the device would stop syncing for the rest of the session.
     applyingRemote = true;
-    window.classmarkApp.replaceWorkspace(merged.state, merged.settings);
-    applyingRemote = false;
+    try {
+      window.classmarkApp.replaceWorkspace(merged.state, merged.settings);
+    } finally {
+      applyingRemote = false;
+    }
     const mergedSignature = signature(merged);
     if (mergedSignature !== lastCloudSignature) await writeWorkspace();
     else showStatus('Synced');
@@ -191,8 +205,11 @@ async function startWorkspaceSync(user) {
     // saves the merged result.
     const merged = mergeWorkspaces(localWorkspace(), remote);
     applyingRemote = true;
-    window.classmarkApp.replaceWorkspace(merged.state, merged.settings);
-    applyingRemote = false;
+    try {
+      window.classmarkApp.replaceWorkspace(merged.state, merged.settings);
+    } finally {
+      applyingRemote = false;
+    }
     showStatus('Synced');
   }, error => {
     console.error('[Classmark cloud listener]', error);

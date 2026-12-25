@@ -1,5 +1,13 @@
 # Problems overcome and stability record
 
+## December 25, 2026 — Reset says when the cloud was not cleared
+
+- The reset write could fail (offline, App Check, rules). The toast still said "All data cleared", so the user could not tell that the cloud copy kept the subjects.
+
+## December 25, 2026 — Sync guard always resets
+
+- The remote-apply guard was cleared only on the normal path. An error inside the page callback left it on, and every later save on that device returned early.
+
 ## December 24, 2026 — Cloud changes during a local save
 
 - A change from another device that arrived while a local save was waiting (650 ms) was ignored. It could show up late, or not until the next sync.

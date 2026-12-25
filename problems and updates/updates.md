@@ -1,5 +1,16 @@
 # Classmark Updates
 
+## December 25, 2026 — Reset says when the cloud was not cleared
+
+- "Reset all data" now checks the result of the cloud write.
+- If that write fails, the app shows a message. It says the device is cleared but the cloud copy is not.
+- No other change to the reset behaviour.
+
+## December 25, 2026 — Sync guard always resets
+
+- The flag that marks "a remote change is being applied" is now cleared in a `finally` block.
+- If the page threw an error while it applied remote data, the flag could stay on and stop all later saves on that device.
+
 ## December 24, 2026 — Cloud changes during a local save
 
 - The cloud listener no longer skips a remote change that arrives while a local save is waiting. It merges the change, and the waiting save stores the merged result.
