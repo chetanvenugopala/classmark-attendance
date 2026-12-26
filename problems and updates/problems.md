@@ -25,6 +25,10 @@
 - App Check and Firebase token checks parsed the same public keys on each request.
 - The Gemini proxy rebuilt the allowed model list on every request.
 
+## December 26, 2026 — Review of internal optimizations
+
+- The single-pass attendance total counted empty slots in a sparse marks array as classes. The earlier flatten call skipped them.
+
 ## December 23, 2026 — Internal core optimizations
 
 - Attendance totals copied every dated mark into two temporary arrays on each call.

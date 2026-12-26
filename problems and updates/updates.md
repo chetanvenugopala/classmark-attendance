@@ -30,6 +30,11 @@
 - The Gemini proxy now caches the allowed model list until its settings change.
 - No UI or behaviour changes.
 
+## December 26, 2026 — Review of internal optimizations
+
+- Attendance totals now skip empty slots in a marks array, so the one-pass count gives the same result as the old flatten call.
+- No UI or behaviour changes.
+
 ## December 23, 2026 — Internal core optimizations
 
 - Attendance totals now count dated marks in one pass with no temporary arrays.

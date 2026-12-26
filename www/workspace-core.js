@@ -34,8 +34,11 @@
           if (marks === 'present') present++;
           continue;
         }
-        total += marks.length;
-        for (let j = 0; j < marks.length; j++) if (marks[j] === 'present') present++;
+        for (let j = 0; j < marks.length; j++) {
+          if (!(j in marks)) continue;
+          total++;
+          if (marks[j] === 'present') present++;
+        }
       }
     }
     return {
